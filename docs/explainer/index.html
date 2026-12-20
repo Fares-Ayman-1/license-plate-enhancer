@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>License plate enhancement explained</title>
+<meta name="claude:search" content="An interactive explainer of a grayscale license plate enhancement project on the LPBlur dataset. It derives eight classical techniques (histogram equalization, CLAHE, gamma, Retinex, Gaussian, median, unsharp masking, Wiener deconvolution) and the PSNR, SSIM and edge metrics, shows the exact Python code beside each formula, and lets you run every technique on real blurred plates in the browser. Navy, cream and gold; an interactive textbook or tutorial page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Hanken+Grotesk:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;
+--navy:#0C1733;--cream:#F5F1EA;--gold:#D3AE6C;--goldb:#E3C58A;--deep:#060D1E;
+--bg:light-dark(#F5F1EA,#091631);--surf:light-dark(#FFFFFF,#16275A);--surf2:light-dark(#FBF8F2,#112251);
+--ink:light-dark(#0C1733,#F5F1EA);--mut:light-dark(#555D70,#A6A7AC);--line:light-dark(#E5DFD0,#3C507E);
+--acc:light-dark(#0C1733,#E3C58A);--tint:light-dark(#F5EDDF,#2A3358);
+--goodbg:light-dark(#B5EDD3,#244A5C);--goodfg:light-dark(#0C1733,#62D6A2);
+--badbg:light-dark(#FFE1DC,#3B3E66);--badfg:light-dark(#0C1733,#FFB4A8);
+--head:"Sora","Segoe UI",system-ui,sans-serif;--body:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono",Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.08;letter-spacing:-.025em;margin:0 0 .5em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:22px;letter-spacing:-.015em}
+p{margin:0 0 1em;max-width:68ch}a{color:inherit;text-decoration-color:var(--gold);text-underline-offset:3px}
+code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:19px;color:var(--mut)}
+.scroll{overflow-x:auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:var(--cream);border-bottom:1px solid #3C507E}
+.top .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:none}
+.brand{flex:none;display:flex;align-items:center;gap:7px;font:600 16px var(--head);white-space:nowrap;text-decoration:none}
+.brand b{color:var(--gold);font-weight:700}
+.links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.links a{flex:none;color:#C9CCD6;text-decoration:none;font-size:15px;padding:10px 12px;border-radius:999px}
+.links a:hover{background:#112251;color:var(--cream)}
+
+/* hero + lab: navy in both themes */
+.hero{color:var(--cream);background:radial-gradient(100% 85% at 78% 38%,rgba(42,72,145,.31),transparent 54%),radial-gradient(72% 64% at 22% 92%,rgba(211,174,108,.1),transparent 62%),linear-gradient(135deg,#060D1E 0%,#091631 55%,#0A1B3C 100%)}
+.hero .lead{color:#C2C5CF}
+.intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-bottom:28px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fig{border:1px solid #3C507E;border-radius:16px;padding:12px 16px;background:rgba(22,39,90,.55)}
+.fig b{display:block;font:600 28px/1.1 var(--head);color:var(--goldb);letter-spacing:-.02em}
+.fig span{font-size:14px;color:#C2C5CF}
+.lab{scroll-margin-top:68px;display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;border:1px solid #3C507E;border-radius:24px;padding:16px;background:rgba(12,23,51,.72)}
+.ctl{display:flex;flex-direction:column;gap:14px}
+.ctl h4{margin:0 0 6px;font:600 13px var(--body);color:#A6A7AC}
+.plates{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid #3C507E;background:transparent;color:var(--cream);border-radius:999px;padding:9px 14px;font-size:14px;min-height:44px}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:var(--navy);font-weight:600}
+.tech{display:grid;gap:4px}
+.tech .g{font-size:13px;color:#A6A7AC;margin:6px 0 0 4px}
+.tbtn{display:block;width:100%;text-align:left;border:0;border-radius:12px;background:transparent;color:#DCDDE2;padding:10px 12px;min-height:44px;font-size:16px}
+.tbtn:hover{background:#112251;color:var(--cream)}
+.tbtn[aria-pressed=true]{background:var(--gold);color:var(--navy);font-weight:600}
+.param label{display:flex;justify-content:space-between;font-size:15px}
+.param output{font:500 14px var(--mono);background:#2A3358;color:var(--goldb);border-radius:6px;padding:1px 7px}
+.param input{width:100%;height:36px;accent-color:var(--gold);margin:0}
+.reset{border:1px solid #3C507E;background:transparent;color:var(--cream);border-radius:999px;padding:10px 16px;min-height:44px;font-size:15px}
+.reset:hover{border-color:var(--gold)}
+.ctl small{font-size:13px;color:#A6A7AC;line-height:1.45}
+.stage{display:grid;gap:12px}
+.panel{background:#16275A;border:1px solid #3C507E;border-radius:16px;padding:12px}
+.panel h5{margin:0 0 8px;font:600 14px var(--body);color:#DCDDE2;display:flex;justify-content:space-between;gap:8px}
+.panel h5 span{color:#A6A7AC;font-weight:400}
+.split{position:relative;background:var(--deep);border-radius:10px;overflow:hidden;touch-action:none;cursor:ew-resize}
+.split canvas{display:block;width:100%;height:auto}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.well{background:var(--deep);border-radius:10px;display:grid;place-items:center;min-height:120px}
+.well canvas{display:block;max-width:100%;height:auto}
+.well svg{display:block;width:100%;height:auto}
+.inside-note{font-size:13px;color:#A6A7AC;margin:8px 0 0;line-height:1.4}
+.scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+.score{background:#16275A;border:1px solid #3C507E;border-radius:14px;padding:10px 12px}
+.score h6{margin:0;font:500 13px var(--mono);color:var(--gold)}
+.score b{display:block;font:600 22px/1.25 var(--head);color:var(--cream)}
+.score em{font:500 12px var(--mono);font-style:normal;border-radius:6px;padding:1px 6px;background:#112251;color:#A6A7AC}
+.score em.up{background:#244A5C;color:#62D6A2}.score em.dn{background:#3B3E66;color:#FFB4A8}
+.score span{display:block;font-size:12px;color:#A6A7AC;margin-top:3px}
+.labnote{font-size:13px;color:#A6A7AC;margin:12px 0 0}
+
+/* content */
+.alt{background:var(--surf2)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:start}
+.eq{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:0 0 14px;overflow-x:auto;font-size:18px}
+.eq .cap{display:block;font-size:14px;color:var(--mut);margin-top:6px;font-family:var(--body)}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,32px)}
+.codebox{position:relative}
+.codebox .code{padding-top:46px}
+.codebox .copy{position:absolute;top:10px;right:10px;border:1px solid #3C507E;background:#112251;color:var(--cream);border-radius:999px;padding:6px 14px;font-size:13px;min-height:34px}
+.code{font-variant-ligatures:none;margin:0;background:#0C1733;color:#E8E6E0;border:1px solid #3C507E;border-radius:16px;padding:18px 18px 16px;font:13.5px/1.6 var(--mono);overflow-x:auto;tab-size:4}
+.code .com{color:#8E96AD;font-style:italic}.code .kw{color:#E3C58A}.code .str{color:#7FDDB4}.code .num{color:#FFC2B8}
+.codehead{font:500 13px var(--mono);color:var(--mut);margin:0 0 6px}
+.drow{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 58px;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.dlab b{display:block;font-weight:600}.dlab span{font-size:14px;color:var(--mut)}
+.dpair div{position:relative;height:26px;margin:3px 0}
+.dpair i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--line)}
+.dpair i.s{background:var(--gold)}
+.dpair em{position:relative;white-space:nowrap;font-style:normal;font-size:14px;padding-left:8px;line-height:26px;color:var(--ink)}
+.dchg{font:600 18px var(--head);text-align:right}
+figure{margin:0}figcaption{font-size:15px;color:var(--mut);margin-top:10px;max-width:80ch}
+.diagram svg{width:100%;height:auto;display:block;color:var(--ink)}
+.tgrid{display:grid;gap:22px}
+.tech-art{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px 36px}
+.tech-art .fam{font-size:14px;color:var(--mut);margin-bottom:4px}
+.facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0}
+.facts div{background:var(--surf2);border-radius:12px;padding:10px 12px;font-size:15px}
+.facts b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.try{border:0;background:var(--gold);color:var(--navy);font-weight:600;border-radius:999px;padding:10px 20px;min-height:44px;box-shadow:0 10px 26px -12px rgba(211,174,108,.7)}
+.try:hover{background:var(--goldb)}
+.tuned{font-size:15px;color:var(--mut);margin:10px 0 0}
+.tuned code{color:var(--ink)}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mcard h3{margin-bottom:6px}.mcard p{font-size:16px}
+.rrow{display:grid;grid-template-columns:minmax(110px,170px) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.rhead{font-size:14px;color:var(--mut);border-top:0}
+.rrow.win > span:first-child{font-weight:700}
+.rrow.win > span:first-child::after{content:"  beats blurred on both";font-weight:400;font-size:13px;color:var(--mut)}
+.dbar{position:relative;height:30px;background:linear-gradient(var(--line),var(--line)) 50% 0/1px 100% no-repeat}
+.dbar span{position:absolute;top:5px;height:20px;border-radius:5px}
+.dbar span.neg{background:light-dark(#E9B4AB,#6E4A63)}.dbar span.pos{background:light-dark(#5BC79A,#62D6A2)}
+.dbar b{position:absolute;top:4px;font:500 13px var(--mono);white-space:nowrap}
+.dbar b.neg{left:calc(50% + 8px)}.dbar b.pos{right:calc(50% + 8px)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mut);font-size:14px}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.answers .card h3{font-size:20px}
+.answers .card p{font-size:16px}
+.big{font:600 34px/1.1 var(--head);letter-spacing:-.02em;color:var(--acc);display:block;margin:4px 0 8px}
+.mark{background:var(--tint);border-radius:4px;padding:0 4px}
+.files{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.files .card{padding:16px 18px}
+.files h3{font:500 16px var(--mono);letter-spacing:0;margin-bottom:6px}
+.files ul{margin:0;padding-left:18px;font-size:15px;color:var(--mut)}
+.shot{border-radius:16px;border:1px solid var(--line);width:100%;height:auto;display:block}
+footer{background:var(--navy);color:#C2C5CF;font-size:15px}
+footer a{color:var(--cream)}
+@media(max-width:1000px){.lab{grid-template-columns:minmax(0,1fr)}.tech{display:flex;flex-wrap:wrap;gap:6px}.tech .g{display:none}.tbtn{width:auto;border:1px solid #3C507E;border-radius:999px;padding:8px 14px;font-size:15px}
+ .intro,.two,.tech-art{grid-template-columns:minmax(0,1fr)}.files{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.row3,.mgrid,.answers{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:minmax(0,1fr)}
+ .rrow{grid-template-columns:minmax(0,1fr)}.rhead{display:none}.drow{grid-template-columns:minmax(0,1fr) 50px}.dlab{grid-column:1/-1}}
+@media(max-width:520px){.files{grid-template-columns:minmax(0,1fr)}.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.eq{font-size:13.5px;padding:12px}.panel h5 span{display:none}}
+@media(max-width:600px){table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <a class="brand" href="#lab"><svg width="16" height="16" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-10 2.2-2.2 10 0 2.2 2.2 0 10-2.2 2.2-10 0-2.2-2.2Z" fill="#D3AE6C"/></svg>Plate Enhancer <b>explained</b></a>
+ <nav class="links" aria-label="Sections"><a href="#lab">Lab</a><a href="#problem">Problem</a><a href="#pipeline">Pipeline</a><a href="#techniques">Techniques</a><a href="#metrics">Metrics</a><a href="#results">Results</a><a href="#answers">Answers</a><a href="#code">Code</a></nav>
+</div></header>
+
+<section class="hero band" id="lab"><div class="wrap">
+ <div class="intro">
+  <div>
+   <h1>License plate enhancement, from math to code</h1>
+   <p class="lead">Eight classical grayscale techniques try to make blurred, dark plates from the LPBlur dataset readable. This page derives each one, shows the exact Python that runs it, and runs it here on real plates with the same scores the project measured.</p>
+  </div>
+  <div class="figs">
+   <div class="fig"><b>10,408</b><span>blurred / sharp pairs in LPBlur</span></div>
+   <div class="fig"><b>500</b><span>test plates scored (223 in low light)</span></div>
+   <div class="fig"><b>8</b><span>techniques, tuned on training plates only</span></div>
+   <div class="fig"><b>2 of 8</b><span>beat the blurred input on both PSNR and SSIM</span></div>
+  </div>
+ </div>
+
+ <div class="lab">
+  <div class="ctl">
+   <div><h4>Plate</h4><div class="plates" id="plates">
+    <button class="chip" data-p="grab1000" aria-pressed="true">grab1000 · dim</button>
+    <button class="chip" data-p="grab1529" aria-pressed="false">grab1529 · low light</button>
+    <button class="chip" data-p="grab281" aria-pressed="false">grab281 · bright</button>
+   </div></div>
+   <div><h4>Technique</h4><div class="tech" id="tech">
+    <div class="g">Contrast and light</div>
+    <button class="tbtn" data-t="he">Histogram equalization</button><button class="tbtn" data-t="clahe">CLAHE</button>
+    <button class="tbtn" data-t="gamma">Gamma correction</button><button class="tbtn" data-t="retinex">Retinex</button>
+    <div class="g">Noise filters</div>
+    <button class="tbtn" data-t="gauss">Gaussian filter</button><button class="tbtn" data-t="median">Median filter</button>
+    <div class="g">Deblurring</div>
+    <button class="tbtn" data-t="unsharp">Unsharp masking</button><button class="tbtn" data-t="wiener">Wiener filter</button>
+   </div></div>
+   <div><h4>Parameters</h4><div id="params" class="ctl" style="gap:6px"></div></div>
+   <button class="reset" id="reset">Reset to the tuned values</button>
+   <small>Tuned values are the ones <code>main.py</code> picked on training plates.</small>
+  </div>
+
+  <div class="stage">
+   <div class="panel">
+    <h5>Before / after <span>drag across the plate to move the divider</span></h5>
+    <div class="split" id="split"><canvas id="splitc" aria-label="Blurred plate on the left of the divider, enhanced plate on the right"></canvas></div>
+   </div>
+   <div class="row3">
+    <div class="panel"><h5>Sharp reference</h5><div class="well"><canvas id="sharpc" aria-label="Sharp reference plate"></canvas></div></div>
+    <div class="panel"><h5 id="insideTitle">Inside the method</h5><div class="well" id="insideWell"><canvas id="insidec" hidden></canvas><svg id="insides" viewBox="0 0 300 170" role="img" aria-label="Inside view of the technique"></svg></div><p class="inside-note" id="insideNote"></p></div>
+    <div class="panel"><h5>Histogram</h5><div class="well"><svg id="hist" viewBox="0 0 300 170" role="img" aria-label="Gray-level histograms of blurred, result and sharp plates"></svg></div><p class="inside-note"><span style="color:#8E96AD">━ blurred</span> &nbsp;<span style="color:#D3AE6C">━ result</span> &nbsp;<span style="color:#F5F1EA">━ sharp</span><br>Share of pixels at each gray level, 0 to 255.</p></div>
+   </div>
+   <div class="scores" id="scores"></div>
+  </div>
+ </div>
+ <p class="labnote">Everything above runs in your browser: JavaScript ports of the Python functions below, on 350 × 150 grayscale plates from LPBlur. Scores compare the result with the sharp plate; the small pill is the change from the blurred input.</p>
+</div></section>
+
+<section class="band" id="problem"><div class="wrap">
+ <h2>A blurred plate is a sharp plate, smeared and dimmed</h2>
+ <div class="two">
+  <div>
+   <p>Image restoration starts from a model of how the damage happened. A camera moving during the exposure spreads every point of the sharp plate <i>f</i> over a short line, the <b>point spread function</b> <i>h</i>. The sensor then adds noise <i>η</i>. What we receive is <i>g</i>:</p>
+   <div class="eq"><span class="tex" data-tex="\begin{aligned} g(x,y) &amp;= (h * f)(x,y) + \eta(x,y) \\ (h * f)(x,y) &amp;= \textstyle\sum_{s}\sum_{t} h(s,t)\, f(x-s,\, y-t) \end{aligned}">g = h * f + η</span><span class="cap">Spatial domain: convolution with the PSF, then additive noise.</span></div>
+   <div class="eq"><span class="tex" data-tex="G(u,v) = H(u,v)\,F(u,v) + N(u,v)">G = HF + N</span><span class="cap">Frequency domain: the convolution theorem turns convolution into a product. Blur is a low-pass filter: |H| is small at high frequencies, which is where the character edges live.</span></div>
+   <p>Night and shade add a second problem: <b>low illumination</b>. The project calls a plate low-light when its mean gray level is below 80; 223 of the 500 test plates are. Their sharp references are dark too, which matters later.</p>
+   <p>Everything is grayscale. Colour images are reduced to luminance with the ITU-R BT.601 weights, the same line OpenCV runs:</p>
+   <div class="eq"><span class="tex" data-tex="Y = 0.299\,R + 0.587\,G + 0.114\,B">Y = 0.299R + 0.587G + 0.114B</span></div>
+  </div>
+  <div>
+   <div class="card">
+    <h3>What the blur did to the 500 test plates</h3>
+    <p style="font-size:16px;color:var(--mut)">Averages over all test pairs, blurred against sharp (<code>degradation.csv</code>).</p>
+    <div class="drow"><div class="dlab"><b>Sharpness</b><span>variance of the Laplacian</span></div><div class="dpair"><div><i style="width:43.6%"></i><em>Blurred 6.92</em></div><div><i class="s" style="width:100.0%"></i><em>Sharp 15.86</em></div></div><div class="dchg">-56%</div></div>
+<div class="drow"><div class="dlab"><b>Contrast (std)</b><span>standard deviation</span></div><div class="dpair"><div><i style="width:93.8%"></i><em>Blurred 38.16</em></div><div><i class="s" style="width:100.0%"></i><em>Sharp 40.68</em></div></div><div class="dchg">-6%</div></div>
+<div class="drow"><div class="dlab"><b>Mean intensity</b><span>gray level 0–255</span></div><div class="dpair"><div><i style="width:97.9%"></i><em>Blurred 93.01</em></div><div><i class="s" style="width:100.0%"></i><em>Sharp 95.04</em></div></div><div class="dchg">-2%</div></div>
+<div class="drow"><div class="dlab"><b>Noise</b><span>Immerkær σ</span></div><div class="dpair"><div><i style="width:87.1%"></i><em>Blurred 0.27</em></div><div><i class="s" style="width:100.0%"></i><em>Sharp 0.31</em></div></div><div class="dchg">-13%</div></div>
+    <p style="font-size:15px;color:var(--mut);margin:12px 0 0">Blur removed more than half of the edge energy (sharpness) while brightness and contrast barely moved: this dataset is mainly a <b>deblurring</b> problem, not a lighting one.</p>
+   </div>
+   <div class="codebox" style="margin-top:16px"><p class="codehead">main.py</p><pre class="code"><code><span class="kw">def</span> read_gray(path):
+    <span class="com"># np.fromfile works with Chinese / Arabic file names on Windows</span>
+    color = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)
+    <span class="kw">if</span> color <span class="kw">is</span> <span class="kw">None</span>:
+        raise ValueError(<span class="str">&quot;Cannot read image: &quot;</span> + path)
+    <span class="kw">return</span> cv2.cvtColor(color, cv2.COLOR_BGR2GRAY)   <span class="com"># Y = 0.299R + 0.587G + 0.114B</span></code></pre></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band alt" id="pipeline"><div class="wrap">
+ <h2>Parameters are chosen on training plates and scored on plates they never saw</h2>
+ <figure class="diagram scroll">
+  <svg viewBox="0 0 1000 330" role="img" aria-label="Pipeline: LPBlur pairs are read as grayscale and split 80/20 with a fixed seed. Training plates choose each technique's parameters by grid search on mean SSIM; test plates are enhanced with those parameters and scored against their sharp references, then written to tables, figures, the report and the slides." style="min-width:760px">
+   <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="currentColor"/></marker></defs>
+   <g font-family="Hanken Grotesk, Segoe UI, sans-serif" font-size="13" fill="currentColor">
+    <rect x="10" y="125" width="150" height="80" rx="14" fill="none" stroke="currentColor" opacity=".9"/>
+    <text x="85" y="155" text-anchor="middle" font-weight="600">LPBlur</text><text x="85" y="174" text-anchor="middle">10,408 pairs</text><text x="85" y="192" text-anchor="middle" opacity=".75">blur/ + sharp/</text>
+    <line x1="160" y1="165" x2="200" y2="165" stroke="currentColor" marker-end="url(#ar)"/>
+    <rect x="205" y="125" width="150" height="80" rx="14" fill="none" stroke="currentColor"/>
+    <text x="280" y="155" text-anchor="middle" font-weight="600">read_gray()</text><text x="280" y="174" text-anchor="middle">Y = 0.299R + …</text><text x="280" y="192" text-anchor="middle" opacity=".75">350 × 150 uint8</text>
+    <line x1="355" y1="165" x2="395" y2="165" stroke="currentColor" marker-end="url(#ar)"/>
+    <rect x="400" y="125" width="140" height="80" rx="14" fill="none" stroke="currentColor"/>
+    <text x="470" y="155" text-anchor="middle" font-weight="600">split_names()</text><text x="470" y="174" text-anchor="middle">shuffle, seed 0</text><text x="470" y="192" text-anchor="middle" opacity=".75">80 % / 20 %</text>
+    <path d="M540 150 C570 150 570 62 600 62" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+    <path d="M540 180 C570 180 570 268 600 268" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
+    <text x="470" y="113" text-anchor="middle" opacity=".8">8,327 train ↗</text><text x="470" y="226" text-anchor="middle" opacity=".8">2,081 test ↘</text>
+    <rect x="605" y="22" width="175" height="80" rx="14" fill="none" stroke="currentColor"/>
+    <text x="692" y="50" text-anchor="middle" font-weight="600">tune()</text><text x="692" y="69" text-anchor="middle">50 plates, grid search</text><text x="692" y="87" text-anchor="middle" opacity=".75">keep max mean SSIM</text>
+    <rect x="605" y="228" width="175" height="80" rx="14" fill="none" stroke="currentColor"/>
+    <text x="692" y="256" text-anchor="middle" font-weight="600">apply_all() + evaluate()</text><text x="692" y="275" text-anchor="middle">500 plates, seed 1</text><text x="692" y="293" text-anchor="middle" opacity=".75">vs sharp reference</text>
+    <line x1="692" y1="102" x2="692" y2="224" stroke="#D3AE6C" stroke-width="2.5" marker-end="url(#ar)" color="#D3AE6C"/>
+    <rect x="700" y="146" width="112" height="38" rx="8" style="fill:var(--surf2)"/><text x="706" y="162" fill="currentColor" font-weight="600">best parameters</text><text x="706" y="178" opacity=".75">only this crosses</text>
+    <line x1="780" y1="268" x2="820" y2="268" stroke="currentColor" marker-end="url(#ar)"/>
+    <rect x="825" y="200" width="165" height="108" rx="14" fill="none" stroke="currentColor"/>
+    <text x="907" y="228" text-anchor="middle" font-weight="600">results/</text><text x="907" y="247" text-anchor="middle">summary.csv, by_light.csv</text><text x="907" y="265" text-anchor="middle">figures, examples/</text><text x="907" y="290" text-anchor="middle" opacity=".75">report.py → .docx, .pptx</text>
+   </g>
+  </svg>
+  <figcaption>The split is by file name and fixed (seed 0), so the 8,327 training plates and 2,081 test plates share no file. Tuning reads only training plates; the only thing that reaches the test side is the chosen parameter values.</figcaption>
+ </figure>
+ <div class="two" style="margin-top:28px">
+  <div>
+   <h3>Tuning is a grid search on SSIM</h3>
+   <p>For each technique with parameters θ, <code>tune()</code> tries every combination in its grid on 50 training plates and keeps the one with the highest mean SSIM against the sharp references:</p>
+   <div class="eq"><span class="tex" data-tex="\theta^{*} = \arg\max_{\theta \in \Theta}\; \frac{1}{50}\sum_{i=1}^{50} \mathrm{SSIM}\big(T_{\theta}(g_i),\, f_i\big)">θ* = argmax mean SSIM</span></div>
+   <p>The Wiener grid is the largest: 3 lengths × 6 angles × 4 values of K = 72 combinations, each run on 50 plates. Gamma = 1 is left out of its grid on purpose because it returns the input unchanged.</p>
+  </div>
+  <div class="codebox"><p class="codehead">main.py</p><pre class="code"><code><span class="kw">def</span> tune(pairs):
+    best_params = {}
+    <span class="kw">for</span> name, (func, grid) <span class="kw">in</span> TECHNIQUES.items():
+        best_score, best = -<span class="num">1</span>, {}
+        <span class="kw">for</span> values <span class="kw">in</span> itertools.product(*grid.values()):
+            params = dict(zip(grid.keys(), values))
+            score = np.mean([structural_similarity(s, func(b, **params), data_range=<span class="num">255</span>)
+                             <span class="kw">for</span> _, b, s <span class="kw">in</span> pairs])
+            <span class="kw">if</span> score &gt; best_score:
+                best_score, best = score, params
+        best_params[name] = best
+        print(<span class="str">f&quot;  {name:20s} {best}&quot;</span>)
+    <span class="kw">return</span> best_params</code></pre></div>
+ </div>
+</div></section>
+
+<section class="band" id="techniques"><div class="wrap">
+ <h2>Eight techniques in three families</h2>
+ <p class="lead">Contrast methods remap gray levels, noise filters average neighbours, and deblurring methods try to undo <i>h</i>. Each card gives the math, the exact code, and what tuning chose.</p>
+ <div class="tgrid">
+
+ <article class="card tech-art" id="t-he">
+  <div>
+   <div class="fam">Contrast and light · point operation</div>
+   <h3>Histogram equalization</h3>
+   <p>Spread the gray levels so every level is used about equally. With <i>n<sub>k</sub></i> pixels at level <i>r<sub>k</sub></i> out of <i>MN</i>, the cumulative distribution becomes the mapping:</p>
+   <div class="eq"><span class="tex" data-tex="s_k = T(r_k) = (L-1)\sum_{j=0}^{k} p_r(r_j) = \frac{255}{MN}\sum_{j=0}^{k} n_j">s_k = 255 · CDF(r_k)</span><span class="cap">OpenCV subtracts the first non-empty bin so the darkest used level maps to 0: s<sub>k</sub> = 255 (c<sub>k</sub> − c<sub>min</sub>) / (MN − c<sub>min</sub>).</span></div>
+   <div class="facts"><div><b>Helps</b>Strong automatic contrast, no parameters.</div><div><b>Hurts</b>Global: amplifies noise and moves every level, so PSNR falls.</div></div>
+   <button class="try" data-t="he">Try it in the lab</button>
+   <p class="tuned">Tuned: none (nothing to tune).</p>
+  </div>
+  <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> hist_equalization(img):
+    <span class="kw">return</span> cv2.equalizeHist(img)</code></pre></div>
+ </article>
+
+ <article class="card tech-art" id="t-clahe">
+  <div>
+   <div class="fam">Contrast and light · local</div>
+   <h3>CLAHE: contrast-limited adaptive equalization</h3>
+   <p>Cut the image into a grid × grid set of tiles and equalize each tile on its own. Before building a tile's CDF, clip its histogram at β and spread the excess evenly over all 256 bins, which caps the slope of the mapping and so the noise gain:</p>
+   <div class="eq"><span class="tex" data-tex="\begin{gathered} \beta = \max\!\Big(\big\lfloor \text{clip}\cdot \tfrac{\text{tile area}}{256} \big\rfloor,\,1\Big) \\ h'(r) = \min(h(r), \beta) + \frac{\text{excess}}{256} \end{gathered}">β = clip · area / 256</span></div>
+   <p>Each pixel then blends the mappings of the four nearest tile centres, so tile borders do not show:</p>
+   <div class="eq"><span class="tex" data-tex="\begin{aligned} s = {} &amp; (1-a)(1-b)\,T_{00}(r) + a(1-b)\,T_{10}(r) \\ &amp; + (1-a)b\,T_{01}(r) + ab\,T_{11}(r) \end{aligned}">bilinear blend of four tile mappings</span></div>
+   <div class="facts"><div><b>Helps</b>Local contrast in dark regions, with bounded noise gain.</div><div><b>Hurts</b>Does not deblur; clip and tile size matter.</div></div>
+   <button class="try" data-t="clahe">Try it in the lab</button>
+   <p class="tuned">Tuned: <code>clip=1.0, grid=8</code> from clip ∈ {1, 2, 3} × grid ∈ {4, 8} (6 combinations).</p>
+  </div>
+  <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> clahe(img, clip=<span class="num">2.0</span>, grid=<span class="num">8</span>):
+    obj = cv2.createCLAHE(clipLimit=clip, tileGridSize=(grid, grid))
+    <span class="kw">return</span> obj.apply(img)</code></pre></div>
+ </article>
+
+ <article class="card tech-art" id="t-gamma">
+  <div>
+   <div class="fam">Contrast and light · point operation</div>
+   <h3>Gamma correction</h3>
+   <p>A power law on normalised intensity. γ &lt; 1 lifts the dark end, where low-light characters sit; γ &gt; 1 darkens:</p>
+   <div class="eq"><span class="tex" data-tex="\begin{gathered} s = 255\left(\frac{r}{255}\right)^{\gamma} \\ \frac{ds}{dr}\Big|_{r\to 0} \to \infty \;\text{ for } \gamma < 1 \end{gathered}">s = 255 (r/255)^γ</span><span class="cap">The slope near black is steep for γ &lt; 1, so dark gray levels are stretched apart.</span></div>
+   <div class="facts"><div><b>Helps</b>Simple, monotonic, keeps the order of gray levels.</div><div><b>Hurts</b>One global curve; cannot add detail that blur removed.</div></div>
+   <button class="try" data-t="gamma">Try it in the lab</button>
+   <p class="tuned">Tuned: <code>gamma=0.9</code> from gamma ∈ {0.5, 0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.4} (8 combinations).</p>
+  </div>
+  <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> gamma_correction(img, gamma=<span class="num">0.8</span>):
+    <span class="com"># s = r ^ gamma   (gamma &lt; 1 brighter, gamma &gt; 1 darker)</span>
+    out = <span class="num">255</span> * (img / <span class="num">255.0</span>) ** gamma
+    <span class="kw">return</span> np.round(out).astype(np.uint8)</code></pre></div>
+ </article>
+
+ <article class="card tech-art" id="t-retinex">
+  <div>
+   <div class="fam">Contrast and light · illumination model</div>
+   <h3>Single-scale Retinex</h3>
+   <p>Model each pixel as reflectance times illumination, <i>I = R · L</i>. Illumination varies slowly, so a wide Gaussian blur estimates it, and a logarithm turns the product into a difference:</p>
+   <div class="eq"><span class="tex" data-tex="\log R(x,y) = \log\big(I(x,y)+1\big) - \log\big(G_{\sigma} * (I+1)\big)(x,y)">log R = log I − log(G_σ * I)</span></div>
+   <p>The result is stretched back to 0–255 between its 1st and 99th percentiles, so a few extreme pixels do not decide the contrast.</p>
+   <div class="facts"><div><b>Helps</b>Evens out shadows and dark scenes; reveals detail in the dark.</div><div><b>Hurts</b>Throws away absolute brightness, so it is far from the reference in PSNR.</div></div>
+   <button class="try" data-t="retinex">Try it in the lab</button>
+   <p class="tuned">Tuned: <code>sigma=60</code> from sigma ∈ {15, 30, 60} (3 combinations).</p>
+  </div>
+  <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> retinex(img, sigma=<span class="num">30</span>):
+    <span class="com"># Single-Scale Retinex: reflectance = log(I) - log(illumination)</span>
+    <span class="com"># the illumination is estimated with a large Gaussian blur</span>
+    f = img.astype(np.float64) + <span class="num">1</span>
+    r = np.log(f) - np.log(cv2.GaussianBlur(f, (<span class="num">0</span>, <span class="num">0</span>), sigma))
+    low, high = np.percentile(r, (<span class="num">1</span>, <span class="num">99</span>))       <span class="com"># ignore extreme pixels when stretching</span>
+    r = np.clip((r - low) / <span class="kw">max</span>(high - low, <span class="num">1e-6</span>), <span class="num">0</span>, <span class="num">1</span>)
+    <span class="kw">return</span> np.round(r * <span class="num">255</span>).astype(np.uint8)</code></pre></div>
+ </article>
+
+ <article class="card tech-art" id="t-gauss">
+  <div>
+   <div class="fam">Noise filter · linear</div>
+   <h3>Gaussian filter</h3>
+   <p>Replace each pixel with a weighted average of its neighbours, the weights falling off as a 2-D Gaussian. With σ = 0, OpenCV derives σ from the kernel size:</p>
+   <div class="eq"><span class="tex" data-tex="\begin{gathered} w(s,t) = \frac{1}{2\pi\sigma^2} e^{-\frac{s^2+t^2}{2\sigma^2}} \\ \sigma = 0.3\Big(\frac{k-1}{2}-1\Big)+0.8 \end{gathered}">Gaussian weights; σ from k</span><span class="cap">For the tuned k = 5 that gives σ = 1.1. The kernel is separable, so it runs as a row pass then a column pass.</span></div>
+   <div class="facts"><div><b>Helps</b>Lowers Gaussian sensor noise.</div><div><b>Hurts</b>It is a blur: edges get softer.</div></div>
+   <button class="try" data-t="gauss">Try it in the lab</button>
+   <p class="tuned">Tuned: <code>size=5</code> from size ∈ {3, 5} (2 combinations).</p>
+  </div>
+  <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> gaussian_filter(img, size=<span class="num">3</span>):
+    <span class="kw">return</span> cv2.GaussianBlur(img, (size, size), <span class="num">0</span>)</code></pre></div>
+ </article>
+
+ <article class="card tech-art" id="t-median">
+  <div>
+   <div class="fam">Noise filter · non-linear (order statistic)</div>
+   <h3>Median filter</h3>
+   <p>Sort the k × k neighbourhood <i>S<sub>xy</sub></i> and take the middle value. An isolated outlier cannot move the median, and a step edge keeps its position:</p>
+   <div class="eq"><span class="tex" data-tex="\hat f(x,y) = \operatorname*{median}_{(s,t)\in S_{xy}} \{\, g(s,t) \,\}">median of the neighbourhood</span><span class="cap">The browser version slides a 256-bin histogram along each row (Huang's algorithm) instead of sorting every window.</span></div>
+   <div class="facts"><div><b>Helps</b>Removes salt-and-pepper noise; keeps edges better than averaging.</div><div><b>Hurts</b>Large windows erase thin strokes and corners of characters.</div></div>
+   <button class="try" data-t="median">Try it in the lab</button>
+   <p class="tuned">Tuned: <code>size=5</code> from size ∈ {3, 5} (2 combinations).</p>
+  </div>
+  <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> median_filter(img, size=<span class="num">3</span>):
+    <span class="kw">return</span> cv2.medianBlur(img, size)</code></pre></div>
+ </article>
+
+ <article class="card tech-art" id="t-unsharp">
+  <div>
+   <div class="fam">Deblurring · sharpening</div>
+   <h3>Unsharp masking</h3>
+   <p>Blur a copy, subtract it to keep only the fine detail (the mask), and add that detail back, scaled by <i>a</i>:</p>
+   <div class="eq"><span class="tex" data-tex="\begin{gathered} g_{\text{mask}} = f - G_{\sigma} * f \\ g = f + a\, g_{\text{mask}} = (1+a)\,f - a\,(G_{\sigma} * f) \end{gathered}">g = (1+a) f − a (G_σ * f)</span><span class="cap">The second form is exactly <code>cv2.addWeighted(img, 1 + amount, smooth, -amount, 0)</code>. At an edge it overshoots on both sides, which looks sharper.</span></div>
+   <div class="facts"><div><b>Helps</b>Stronger character edges.</div><div><b>Hurts</b>Amplifies noise and makes halos; cannot recover detail the blur destroyed.</div></div>
+   <button class="try" data-t="unsharp">Try it in the lab</button>
+   <p class="tuned">Tuned: <code>amount=0.5, sigma=1.0</code> from amount ∈ {0.5, 1, 1.5} × sigma ∈ {1, 2} (6 combinations).</p>
+  </div>
+  <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> unsharp_masking(img, amount=<span class="num">1.0</span>, sigma=<span class="num">1.0</span>):
+    <span class="com"># sharp = image + amount * (image - smoothed image)</span>
+    smooth = cv2.GaussianBlur(img, (<span class="num">0</span>, <span class="num">0</span>), sigma)
+    <span class="kw">return</span> cv2.addWeighted(img, <span class="num">1</span> + amount, smooth, -amount, <span class="num">0</span>)</code></pre></div>
+ </article>
+
+ <article class="card tech-art" id="t-wiener">
+  <div>
+   <div class="fam">Deblurring · restoration in the frequency domain</div>
+   <h3>Wiener deconvolution</h3>
+   <p>Inverting the blur directly, <i>F̂ = G / H</i>, explodes wherever |H| ≈ 0. The Wiener filter minimises the mean squared error instead and adds K, the noise-to-signal power ratio, to the denominator:</p>
+   <div class="eq"><span class="tex" data-tex="\hat F(u,v) = \frac{H^{*}(u,v)}{|H(u,v)|^{2} + K}\, G(u,v)">F̂ = H* G / (|H|² + K)</span><span class="cap">Where |H| is large this behaves like 1/H; where |H| is small it fades to 0 instead of amplifying noise.</span></div>
+   <p>The PSF is a straight line of <i>length</i> pixels rotated by <i>angle</i>, normalised to sum to 1. For a horizontal line its response is a periodic sinc with zeros at multiples of 1/length:</p>
+   <div class="eq"><span class="tex" data-tex="|H(u)| = \left|\frac{\sin(\pi u L)}{L \sin(\pi u)}\right|">|H(u)| = |sin(πuL) / (L sin(πu))|</span></div>
+   <p>The code pads the image by reflection so the circular FFT convolution does not wrap the left edge into the right, and centres the PSF at (0, 0) with <code>np.roll</code> so the result is not shifted.</p>
+   <div class="facts"><div><b>Helps</b>Actually models the blur, and K controls noise.</div><div><b>Hurts</b>Needs the true length and angle; one fixed PSF cannot fit every plate, so ringing appears.</div></div>
+   <button class="try" data-t="wiener">Try it in the lab</button>
+   <p class="tuned">Tuned: <code>length=5, angle=0, k=0.1</code> from length ∈ {5, 9, 13} × angle ∈ {0, 30, 60, 90, 120, 150} × k ∈ {0.01, 0.05, 0.1, 0.2} (72 combinations).</p>
+  </div>
+  <div>
+   <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> motion_psf(length, angle):
+    <span class="com"># a line that models linear motion blur</span>
+    psf = np.zeros((length, length), np.float32)
+    psf[length // <span class="num">2</span>, :] = <span class="num">1</span>
+    center = (length // <span class="num">2</span>, length // <span class="num">2</span>)
+    rotation = cv2.getRotationMatrix2D(center, angle, <span class="num">1</span>)
+    psf = cv2.warpAffine(psf, rotation, (length, length))
+    <span class="kw">return</span> psf / psf.sum()</code></pre></div>
+   <div class="codebox" style="margin-top:12px"><pre class="code"><code><span class="kw">def</span> wiener_filter(img, length=<span class="num">9</span>, angle=<span class="num">0</span>, k=<span class="num">0.02</span>):
+    <span class="com"># F = conj(H) * G / (|H|^2 + K)</span>
+    pad = length
+    g = cv2.copyMakeBorder(img, pad, pad, pad, pad, cv2.BORDER_REFLECT) / <span class="num">255.0</span>
+    psf = motion_psf(length, angle)
+    h = np.zeros(g.shape)
+    h[:psf.shape[<span class="num">0</span>], :psf.shape[<span class="num">1</span>]] = psf
+    h = np.roll(h, (-(length // <span class="num">2</span>), -(length // <span class="num">2</span>)), axis=(<span class="num">0</span>, <span class="num">1</span>))  <span class="com"># center the PSF</span>
+    H = np.fft.fft2(h)
+    G = np.fft.fft2(g)
+    f = np.real(np.fft.ifft2(np.conj(H) * G / (np.abs(H) ** <span class="num">2</span> + k)))
+    f = f[pad:-pad, pad:-pad]
+    <span class="kw">return</span> np.round(np.clip(f, <span class="num">0</span>, <span class="num">1</span>) * <span class="num">255</span>).astype(np.uint8)</code></pre></div>
+  </div>
+ </article>
+ </div>
+</div></section>
+
+<section class="band alt" id="metrics"><div class="wrap">
+ <h2>Five scores compare with the sharp plate, two describe the image alone</h2>
+ <p class="lead">Every result is compared with its sharp reference <i>f</i>, pixel by pixel, over an M × N image. Sharpness and noise need no reference; they say what kind of image came out.</p>
+ <div class="mgrid">
+  <div class="card mcard"><h3>MSE and MAE</h3><p>Average squared and absolute gray-level error. Lower is better. MSE punishes large errors more.</p>
+   <div class="eq"><span class="tex" data-tex="\begin{aligned} \text{MSE} &amp;= \frac{1}{MN}\sum_{x,y}\big(\hat f - f\big)^2 \\ \text{MAE} &amp;= \frac{1}{MN}\sum_{x,y}\big|\hat f - f\big| \end{aligned}">MSE, MAE</span></div></div>
+  <div class="card mcard"><h3>PSNR</h3><p>MSE on a log scale against the largest possible signal. Higher is better; +1 dB means about 21 % less MSE.</p>
+   <div class="eq"><span class="tex" data-tex="\text{PSNR} = 10\log_{10}\frac{255^2}{\text{MSE}}\ \text{dB}">PSNR = 10 log10(255² / MSE)</span></div></div>
+  <div class="card mcard"><h3>SSIM</h3><p>Compares local means (luminance), variances (contrast) and covariance (structure) in a 7 × 7 window, then averages the map. 1 means identical structure.</p>
+   <div class="eq"><span class="tex" data-tex="\begin{gathered} \text{SSIM}(x,y) = \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}{(\mu_x^2+\mu_y^2+C_1)(\sigma_x^2+\sigma_y^2+C_2)} \\ C_1=(0.01\cdot255)^2,\ C_2=(0.03\cdot255)^2 \end{gathered}">SSIM</span><span class="cap">scikit-image defaults: uniform 7 × 7 window, sample covariance (÷48), the 3-pixel border left out of the mean.</span></div></div>
+  <div class="card mcard"><h3>Edge correlation</h3><p>Sobel gradient magnitude of the result against that of the sharp plate, compared with Pearson's correlation. It asks whether edges are in the right places, not how strong they are.</p>
+   <div class="eq"><span class="tex" data-tex="\begin{gathered} E = \sqrt{G_x^2 + G_y^2} \\ G_x = \begin{bmatrix}-1&0&1\\-2&0&2\\-1&0&1\end{bmatrix} * f \\ \text{Edge} = \rho\big(E_{\hat f},\, E_{f}\big) \end{gathered}">Edge = corr(Sobel(result), Sobel(sharp))</span></div></div>
+  <div class="card mcard"><h3>Sharpness</h3><p>Variance of the Laplacian: a second derivative responds to edges, so a sharp image has a wide spread of responses. Contrast stretching also raises it, so it is read together with SSIM.</p>
+   <div class="eq"><span class="tex" data-tex="\begin{gathered} \text{Sharpness} = \operatorname{Var}\!\big(\nabla^2 f\big) \\ \nabla^2 = \begin{bmatrix}0&1&0\\1&-4&1\\0&1&0\end{bmatrix} \end{gathered}">Var(Laplacian)</span></div></div>
+  <div class="card mcard"><h3>Noise</h3><p>Immerkær's fast estimate. The mask is the difference of two Laplacians, so it cancels smooth structure and keeps mostly noise; the constant turns mean absolute response into a standard deviation.</p>
+   <div class="eq"><span class="tex" data-tex="\begin{gathered} \sigma_n = \sqrt{\frac{\pi}{2}}\;\frac{1}{6(W-2)(H-2)}\sum_{x,y}\big|\,(f * N)(x,y)\,\big| \\ N = \begin{bmatrix}1&-2&1\\-2&4&-2\\1&-2&1\end{bmatrix} \end{gathered}">Immerkær noise σ</span></div></div>
+ </div>
+ <div class="two" style="margin-top:22px">
+  <div class="codebox"><p class="codehead">main.py</p><pre class="code"><code><span class="kw">def</span> evaluate(img, ref):
+    diff = img.astype(np.float64) - ref.astype(np.float64)
+    mse = np.mean(diff ** <span class="num">2</span>)
+    psnr = <span class="num">10</span> * np.log10(<span class="num">255</span> ** <span class="num">2</span> / <span class="kw">max</span>(mse, <span class="num">1e-10</span>))
+    ssim = structural_similarity(ref, img, data_range=<span class="num">255</span>)
+    a, b = edges(img).ravel(), edges(ref).ravel()
+    edge = np.corrcoef(a, b)[<span class="num">0</span>, <span class="num">1</span>] <span class="kw">if</span> a.std() &gt; <span class="num">0</span> <span class="kw">and</span> b.std() &gt; <span class="num">0</span> <span class="kw">else</span> <span class="num">0.0</span>
+    <span class="kw">return</span> {<span class="str">&quot;MSE&quot;</span>: mse, <span class="str">&quot;MAE&quot;</span>: np.mean(np.abs(diff)), <span class="str">&quot;PSNR&quot;</span>: psnr, <span class="str">&quot;SSIM&quot;</span>: ssim, <span class="str">&quot;Edge&quot;</span>: edge,
+            <span class="str">&quot;Sharpness&quot;</span>: sharpness(img), <span class="str">&quot;Noise&quot;</span>: noise_sigma(img)}</code></pre></div>
+  <div>
+   <div class="codebox"><p class="codehead">main.py</p><pre class="code"><code><span class="kw">def</span> noise_sigma(img):
+    <span class="com"># Immerkaer (1996) fast noise estimate: standard deviation of the noise in gray levels</span>
+    kernel = np.array([[<span class="num">1</span>, -<span class="num">2</span>, <span class="num">1</span>], [-<span class="num">2</span>, <span class="num">4</span>, -<span class="num">2</span>], [<span class="num">1</span>, -<span class="num">2</span>, <span class="num">1</span>]], np.float64)
+    h, w = img.shape
+    response = cv2.filter2D(img.astype(np.float64), -<span class="num">1</span>, kernel)[<span class="num">1</span>:-<span class="num">1</span>, <span class="num">1</span>:-<span class="num">1</span>]
+    <span class="kw">return</span> np.sqrt(np.pi / <span class="num">2</span>) * np.abs(response).sum() / (<span class="num">6</span> * (w - <span class="num">2</span>) * (h - <span class="num">2</span>))</code></pre></div>
+   <div class="codebox" style="margin-top:12px"><pre class="code"><code><span class="kw">def</span> sharpness(img):
+    <span class="com"># variance of the Laplacian: high = sharp edges, low = blurred</span>
+    <span class="kw">return</span> cv2.Laplacian(img, cv2.CV_64F).var()</code></pre></div>
+   <div class="codebox" style="margin-top:12px"><pre class="code"><code><span class="kw">def</span> edges(x):  <span class="com"># Sobel gradient magnitude</span>
+    <span class="kw">return</span> np.hypot(cv2.Sobel(x, cv2.CV_64F, <span class="num">1</span>, <span class="num">0</span>), cv2.Sobel(x, cv2.CV_64F, <span class="num">0</span>, <span class="num">1</span>))</code></pre></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+ <h2>Only the two noise filters beat the blurred input, and by 0.02 dB</h2>
+ <p class="lead">Mean over the 500 test plates. Bars show the change from the blurred input; green is better. Sorted by SSIM change.</p>
+ <div class="card" style="padding-block:14px">
+  <div class="rrow rhead"><span>Technique</span><span>PSNR change, dB (blurred 23.10)</span><span>SSIM change (blurred 0.6621)</span></div>
+<div class="rrow win"><span>Gaussian</span><div class="dbar"><span class="pos" style="left:50%;width:0.60%"></span><b class="pos">+0.02 → 23.12</b></div><div class="dbar"><span class="pos" style="left:50%;width:0.60%"></span><b class="pos">+0.0030 → 0.6651</b></div></div>
+<div class="rrow win"><span>Median</span><div class="dbar"><span class="pos" style="left:50%;width:0.60%"></span><b class="pos">+0.02 → 23.12</b></div><div class="dbar"><span class="pos" style="left:50%;width:0.60%"></span><b class="pos">+0.0029 → 0.6650</b></div></div>
+<div class="rrow"><span>Gamma</span><div class="dbar"><span class="neg" style="right:50%;width:3.74%"></span><b class="neg">-1.03 → 22.07</b></div><div class="dbar"><span class="neg" style="right:50%;width:0.60%"></span><b class="neg">-0.0032 → 0.6589</b></div></div>
+<div class="rrow"><span>Unsharp</span><div class="dbar"><span class="neg" style="right:50%;width:0.60%"></span><b class="neg">-0.02 → 23.08</b></div><div class="dbar"><span class="neg" style="right:50%;width:0.64%"></span><b class="neg">-0.0035 → 0.6586</b></div></div>
+<div class="rrow"><span>Wiener</span><div class="dbar"><span class="neg" style="right:50%;width:3.59%"></span><b class="neg">-0.99 → 22.11</b></div><div class="dbar"><span class="neg" style="right:50%;width:1.57%"></span><b class="neg">-0.0086 → 0.6535</b></div></div>
+<div class="rrow"><span>CLAHE</span><div class="dbar"><span class="neg" style="right:50%;width:6.78%"></span><b class="neg">-1.87 → 21.23</b></div><div class="dbar"><span class="neg" style="right:50%;width:5.25%"></span><b class="neg">-0.0287 → 0.6334</b></div></div>
+<div class="rrow"><span>Hist. Equalization</span><div class="dbar"><span class="neg" style="right:50%;width:41.88%"></span><b class="neg">-11.59 → 11.51</b></div><div class="dbar"><span class="neg" style="right:50%;width:46.37%"></span><b class="neg">-0.2533 → 0.4088</b></div></div>
+<div class="rrow"><span>Retinex</span><div class="dbar"><span class="neg" style="right:50%;width:50.00%"></span><b class="neg">-13.83 → 9.27</b></div><div class="dbar"><span class="neg" style="right:50%;width:50.00%"></span><b class="neg">-0.2731 → 0.3890</b></div></div>
+ </div>
+ <div style="margin-top:28px">
+  <div>
+   <h3>Why brightening methods lose points</h3>
+   <p>The score is closeness to the sharp reference, and LPBlur's references keep the scene's lighting. A low-light plate has a dark reference, so making it brighter moves it <i>away</i> from the target. Histogram equalization drops PSNR to 8.56 dB on low-light plates against 27.81 dB for the input, and Retinex to 6.55 dB, even when the characters become easier to see.</p>
+   <p>The deblurring methods hit the opposite wall. Without the true PSF of each plate, unsharp masking and Wiener add edge energy and noise faster than they recover real detail, so SSIM slips slightly.</p>
+   <p>Gaussian and median filtering win because the blurred input is already close to the reference and slightly noisy: removing a little noise is the only change that moves every plate towards its target.</p>
+  </div>
+  <div>
+   <h3 style="margin-top:24px">Normal against low light</h3>
+   <div class="scroll"><table class="num"><thead><tr><th>Technique</th><th>Normal PSNR</th><th>Normal SSIM</th><th>Low-light PSNR</th><th>Low-light SSIM</th></tr></thead><tbody><tr><td>Blurred input</td><td>19.31</td><td>0.5787</td><td>27.81</td><td>0.7657</td></tr><tr><td>Hist. Equalization</td><td>13.89</td><td>0.4642</td><td>8.56</td><td>0.3400</td></tr><tr><td>CLAHE</td><td>18.97</td><td>0.5677</td><td>24.03</td><td>0.7151</td></tr><tr><td>Gamma</td><td>19.17</td><td>0.5800</td><td>25.67</td><td>0.7570</td></tr><tr><td>Retinex</td><td>11.45</td><td>0.4554</td><td>6.55</td><td>0.3066</td></tr><tr><td>Gaussian</td><td>19.31</td><td>0.5808</td><td>27.86</td><td>0.7697</td></tr><tr><td>Median</td><td>19.31</td><td>0.5805</td><td>27.86</td><td>0.7698</td></tr><tr><td>Unsharp</td><td>19.30</td><td>0.5760</td><td>27.77</td><td>0.7613</td></tr><tr><td>Wiener</td><td>18.41</td><td>0.5697</td><td>26.70</td><td>0.7575</td></tr></tbody></table></div>
+   <p style="font-size:15px;color:var(--mut);margin-top:10px">277 normal-light and 223 low-light test plates. Low-light pairs score higher across the board because dark images have small absolute errors.</p>
+  </div>
+ </div>
+</div></section>
+
+<section class="band alt" id="answers"><div class="wrap">
+ <h2>The four project questions, answered from the numbers</h2>
+ <div class="answers">
+  <div class="card"><h3>Which technique most improves character visibility?</h3><span class="big">Gaussian filter</span><p>Highest SSIM, 0.6651 against 0.6621 for the blurred input, with median filtering a hair behind at 0.6650. The gain is small: structure is mostly preserved by the blur already, and these filters only remove noise.</p></div>
+  <div class="card"><h3>Which works best under low illumination?</h3><span class="big">Median filter, by a hair</span><p>On the 223 low-light plates the median filter has the best PSNR, 27.8597 dB, with Gaussian filtering at 27.8567 dB and the input at 27.81 dB. For human reading, gamma (25.67 dB) and CLAHE (24.03 dB) make dark characters more visible but lose points because the references are dark too; the readability table in the report is where they are judged.</p></div>
+  <div class="card"><h3>Which reduces blur without too much noise?</h3><span class="big">Unsharp masking</span><p>Of the two deblurring methods, unsharp masking raises sharpness from 6.92 to 15.05 with noise 0.48 and keeps the higher SSIM (0.6586 against Wiener's 0.6535). Wiener reaches sharpness 10.08 with noise 0.43. Histogram equalization adds the most noise of all, 0.92.</p></div>
+  <div class="card"><h3>Which preserves edges and details best?</h3><span class="big">Gaussian filter</span><p>Highest edge correlation with the sharp plate, 0.3927 against 0.3878: its edges are in the right places with less noise between them. Sharpening makes edges <span class="mark">stronger but not more correct</span> (0.3801 for unsharp masking).</p></div>
+ </div>
+ <p style="margin-top:20px;color:var(--mut)">Looking sharper is not the same as being closer to the truth. Real deblurring of LPBlur needs a PSF estimated per plate, or a learned model such as LPDGAN, the network the dataset was published with.</p>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+ <h2>Four files, one direction of data</h2>
+ <div class="files">
+  <div class="card"><h3>methods.py</h3><ul><li>the 8 techniques</li><li><code>motion_psf()</code></li><li>pure functions: uint8 in, uint8 out</li></ul></div>
+  <div class="card"><h3>main.py</h3><ul><li><code>read_gray</code>, <code>split_names</code>, <code>load_pairs</code></li><li><code>tune</code>, <code>apply_all</code>, <code>evaluate</code></li><li>writes <code>results/</code></li></ul></div>
+  <div class="card"><h3>report.py</h3><ul><li>reads <code>results/*.csv</code></li><li>answers the questions</li><li>writes Report.docx and Presentation.pptx</li></ul></div>
+  <div class="card"><h3>gui.py</h3><ul><li>tkinter desktop lab</li><li>sliders start at tuned values</li><li>dark and light themes</li></ul></div>
+ </div>
+ <div class="two" style="margin-top:24px">
+  <div>
+   <h3>Run it</h3>
+   <div class="codebox"><pre class="code"><code><span class="com"># LPBlur.zip from the LPDGAN repository, unzipped to data/LPBlur/{blur,sharp}</span>
+pip install -r requirements.txt
+python main.py --data data/LPBlur     <span class="com"># tune on train, score 500 test plates</span>
+python report.py                      <span class="com"># Report.docx + Presentation.pptx</span>
+python gui.py                         <span class="com"># the desktop lab</span></code></pre></div>
+   <p style="margin-top:14px">The desktop GUI does what the lab at the top of this page does, with the full dataset: browse 10,408 plates, compare all techniques side by side, and save results.</p>
+  </div>
+  <figure><img class="shot" src="img/gui.jpg" alt="The desktop GUI: technique list and sliders on the left, a before/after split of a plate, the sharp reference, a histogram and five score cards" loading="lazy" width="1400" height="733"><figcaption>gui.py in its dark theme, on plate grab1000 with CLAHE.</figcaption></figure>
+ </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+ <p>Code: <a href="https://github.com/Fares-Ayman-1/license-plate-enhancer">github.com/Fares-Ayman-1/license-plate-enhancer</a>. Dataset: LPBlur, from <a href="https://github.com/haoyGONG/LPDGAN">LPDGAN</a> (blurred / sharp plate pairs). Plates on this page are from its test split.</p>
+ <p style="margin:0">Browser scores come from JavaScript ports of the Python functions and agree with the Python run to about two decimals; JPEG decoding and OpenCV's fixed-point rounding cause the last-digit differences.</p>
+</div></footer>
+
+<script>
+{
+// ---------------------------------------------------------------- data
+const TUNED = {"clahe": {"clip": 1.0, "grid": 8.0}, "gamma": {"gamma": 0.9}, "retinex": {"sigma": 60.0}, "gauss": {"size": 5.0}, "median": {"size": 5.0}, "unsharp": {"amount": 0.5, "sigma": 1.0}, "wiener": {"length": 5.0, "angle": 0.0, "k": 0.1}};
+const TECH = {
+ he:{name:"Hist. equalization", params:[]},
+ clahe:{name:"CLAHE", params:[["clip",1,8,0.5],["grid",2,16,1]]},
+ gamma:{name:"Gamma", params:[["gamma",0.3,2.5,0.1]]},
+ retinex:{name:"Retinex", params:[["sigma",5,100,5]]},
+ gauss:{name:"Gaussian", params:[["size",3,15,2]]},
+ median:{name:"Median", params:[["size",3,15,2]]},
+ unsharp:{name:"Unsharp", params:[["amount",0,3,0.1],["sigma",0.5,5,0.5]]},
+ wiener:{name:"Wiener", params:[["length",3,25,2],["angle",0,180,5],["k",0.005,0.2,0.005]]},
+};
+const tuned = id => Object.fromEntries(TECH[id].params.map(([k]) => [k, TUNED[id][k]]));
+const state = {plate:"grab1000", method:"clahe", split:0.5, values:{}};
+for (const id in TECH) state.values[id] = tuned(id);
+
+// ---------------------------------------------------------------- image helpers
+const R101 = (i, n) => { if (n === 1) return 0; for (;;) { if (i < 0) i = -i; else if (i >= n) i = 2 * n - 2 - i; else return i; } };
+const R1 = (i, n) => { for (;;) { if (i < 0) i = -i - 1; else if (i >= n) i = 2 * n - 1 - i; else return i; } };
+const REP = (i, n) => i < 0 ? 0 : i >= n ? n - 1 : i;
+const rint = v => { const r = Math.round(v); return r - v === 0.5 && r % 2 ? r - 1 : r; };   // round half to even, like cvRound / np.round
+const u8 = v => v <= 0 ? 0 : v >= 255 ? 255 : rint(v);
+
+function gkernel(k, s) {
+ if (s <= 0) s = 0.3 * ((k - 1) * 0.5 - 1) + 0.8;
+ const r = (k - 1) / 2, a = new Float64Array(k); let t = 0;
+ for (let i = 0; i < k; i++) { a[i] = Math.exp(-((i - r) ** 2) / (2 * s * s)); t += a[i]; }
+ for (let i = 0; i < k; i++) a[i] /= t;
+ return a;
+}
+// separable correlation (the same kernel on rows and columns)
+function sep(src, w, h, k, border = R101) {
+ const r = (k.length - 1) / 2, n = k.length, tmp = new Float64Array(w * h), out = new Float64Array(w * h);
+ const xi = new Int32Array(w * n), yi = new Int32Array(h * n);
+ for (let x = 0; x < w; x++) for (let j = 0; j < n; j++) xi[x * n + j] = border(x + j - r, w);
+ for (let y = 0; y < h; y++) for (let j = 0; j < n; j++) yi[y * n + j] = border(y + j - r, h);
+ for (let y = 0; y < h; y++) { const o = y * w;
+  for (let x = 0; x < w; x++) { let s = 0; const b = x * n; for (let j = 0; j < n; j++) s += k[j] * src[o + xi[b + j]]; tmp[o + x] = s; } }
+ for (let y = 0; y < h; y++) { const b = y * n;
+  for (let x = 0; x < w; x++) { let s = 0; for (let j = 0; j < n; j++) s += k[j] * tmp[yi[b + j] * w + x]; out[y * w + x] = s; } }
+ return out;
+}
+const blur8 = (a, w, h, k, s) => sep(a, w, h, gkernel(k, s));                    // uint8 input
+const ksize = (s, is8) => (Math.round(s * (is8 ? 3 : 4) * 2 + 1)) | 1;          // OpenCV rule when ksize = 0
+function conv3(a, w, h, K) {                                                      // 3x3 correlation, reflect101
+ const o = new Float64Array(w * h);
+ for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0;
+  for (let j = -1; j <= 1; j++) { const yy = R101(y + j, h) * w; for (let i = -1; i <= 1; i++) s += K[(j + 1) * 3 + i + 1] * a[yy + R101(x + i, w)]; }
+  o[y * w + x] = s; }
+ return o;
+}
+
+// ---------------------------------------------------------------- the eight techniques
+function he(a) {
+ const hist = new Int32Array(256); for (const v of a) hist[v]++;
+ let i = 0; while (!hist[i]) i++;
+ const lut = new Uint8Array(256), total = a.length;
+ if (hist[i] === total) lut.fill(i); else {
+  const sc = 255 / (total - hist[i]); let sum = 0; lut[i] = 0;
+  for (let j = i + 1; j < 256; j++) { sum += hist[j]; lut[j] = u8(sum * sc); } }
+ return {out: a.map(v => lut[v]), lut};
+}
+function clahe(a, w, h, {clip, grid}) {
+ const g = grid | 0; let pw = w, ph = h;
+ if (w % g || h % g) { pw = w + g - (w % g); ph = h + g - (h % g); }             // OpenCV pads both
+ const tw = pw / g, th = ph / g, area = tw * th, limit = Math.max(Math.floor(clip * area / 256), 1);
+ const luts = [];
+ for (let ty = 0; ty < g; ty++) for (let tx = 0; tx < g; tx++) {
+  const hist = new Int32Array(256);
+  for (let y = ty * th; y < (ty + 1) * th; y++) { const yy = R101(y, h) * w; for (let x = tx * tw; x < (tx + 1) * tw; x++) hist[a[yy + R101(x, w)]]++; }
+  let ex = 0; for (let b = 0; b < 256; b++) if (hist[b] > limit) { ex += hist[b] - limit; hist[b] = limit; }
+  const batch = Math.floor(ex / 256); let res = ex - batch * 256;
+  for (let b = 0; b < 256; b++) hist[b] += batch;
+  if (res) { const st = Math.max(Math.floor(256 / res), 1); for (let b = 0; b < 256 && res > 0; b += st, res--) hist[b]++; }
+  const lut = new Uint8Array(256), sc = 255 / area; let sum = 0;
+  for (let b = 0; b < 256; b++) { sum += hist[b]; lut[b] = u8(sum * sc); }
+  luts.push(lut);
+ }
+ const out = new Uint8Array(w * h);
+ for (let y = 0; y < h; y++) {
+  const fy = y / th - 0.5; let y1 = Math.floor(fy); const ya = fy - y1; let y2 = y1 + 1; y1 = Math.max(y1, 0); y2 = Math.min(y2, g - 1);
+  for (let x = 0; x < w; x++) {
+   const fx = x / tw - 0.5; let x1 = Math.floor(fx); const xa = fx - x1; let x2 = x1 + 1; x1 = Math.max(x1, 0); x2 = Math.min(x2, g - 1);
+   const v = a[y * w + x];
+   out[y * w + x] = u8((luts[y1 * g + x1][v] * (1 - xa) + luts[y1 * g + x2][v] * xa) * (1 - ya) +
+                       (luts[y2 * g + x1][v] * (1 - xa) + luts[y2 * g + x2][v] * xa) * ya);
+  }
+ }
+ return {out, luts, global: he(a).lut};
+}
+function gamma(a, w, h, {gamma}) {
+ const lut = new Uint8Array(256); for (let v = 0; v < 256; v++) lut[v] = u8(255 * (v / 255) ** gamma);
+ return {out: a.map(v => lut[v]), lut};
+}
+function percentile(sorted, q) { const i = (sorted.length - 1) * q / 100, lo = Math.floor(i), hi = Math.ceil(i); return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo); }
+function retinex(a, w, h, {sigma}) {
+ const f = Float64Array.from(a, v => v + 1);
+ const L = sep(f, w, h, gkernel(ksize(sigma, false), sigma));
+ const r = f.map((v, i) => Math.log(v) - Math.log(L[i]));
+ const s = Float64Array.from(r).sort(), lo = percentile(s, 1), hi = percentile(s, 99), d = Math.max(hi - lo, 1e-6);
+ return {out: Uint8Array.from(r, v => Math.round(Math.min(Math.max((v - lo) / d, 0), 1) * 255)), illum: Uint8Array.from(L, v => u8(v - 1))};
+}
+function gauss(a, w, h, {size}) { const out = Uint8Array.from(blur8(a, w, h, size, 0), u8); return {out, kernel: gkernel(size, 0)}; }
+function median(a, w, h, {size}) {
+ const k = size | 0, r = k >> 1, half = (k * k) >> 1, out = new Uint8Array(w * h);
+ for (let y = 0; y < h; y++) {
+  const hist = new Int32Array(256), rows = [];
+  for (let d = -r; d <= r; d++) rows.push(REP(y + d, h) * w);
+  for (const o of rows) for (let d = -r; d <= r; d++) hist[a[o + REP(d, w)]]++;
+  for (let x = 0; x < w; x++) {
+   if (x > 0) { const xo = REP(x - 1 - r, w), xn = REP(x + r, w); for (const o of rows) { hist[a[o + xo]]--; hist[a[o + xn]]++; } }
+   let c = 0, v = 0; for (; v < 256; v++) { c += hist[v]; if (c > half) break; }
+   out[y * w + x] = v;
+  }
+ }
+ return {out};
+}
+function unsharp(a, w, h, {amount, sigma}) {
+ const sm = Uint8Array.from(blur8(a, w, h, ksize(sigma, true), sigma), u8);
+ return {out: a.map((v, i) => u8((1 + amount) * v - amount * sm[i])), mask: Float64Array.from(a, (v, i) => v - sm[i])};
+}
+
+// FFT: radix-2 for powers of two, Bluestein for any other length (numpy uses the exact size)
+function fft2pow(re, im, inv) {
+ const n = re.length;
+ for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+ for (let len = 2; len <= n; len <<= 1) {
+  const ang = 2 * Math.PI / len * (inv ? 1 : -1), wr = Math.cos(ang), wi = Math.sin(ang);
+  for (let i = 0; i < n; i += len) { let cr = 1, ci = 0;
+   for (let j = 0; j < len / 2; j++) {
+    const a = i + j, b = a + len / 2, tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+    re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+    const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr; } } }
+}
+const blueCache = new Map();
+function blue(n) {
+ if (blueCache.has(n)) return blueCache.get(n);
+ let m = 1; while (m < 2 * n - 1) m <<= 1;
+ const wr = new Float64Array(n), wi = new Float64Array(n), br = new Float64Array(m), bi = new Float64Array(m);
+ for (let k = 0; k < n; k++) { const ang = Math.PI * ((k * k) % (2 * n)) / n; wr[k] = Math.cos(ang); wi[k] = -Math.sin(ang);
+  br[k] = wr[k]; bi[k] = -wi[k]; if (k) { br[m - k] = br[k]; bi[m - k] = bi[k]; } }
+ fft2pow(br, bi, false);
+ const c = {m, wr, wi, br, bi}; blueCache.set(n, c); return c;
+}
+function dft(re, im) {                       // forward DFT in place, any length
+ const n = re.length;
+ if ((n & (n - 1)) === 0) { fft2pow(re, im, false); return; }
+ const {m, wr, wi, br, bi} = blue(n), ar = new Float64Array(m), ai = new Float64Array(m);
+ for (let k = 0; k < n; k++) { ar[k] = re[k] * wr[k] - im[k] * wi[k]; ai[k] = re[k] * wi[k] + im[k] * wr[k]; }
+ fft2pow(ar, ai, false);
+ for (let k = 0; k < m; k++) { const r = ar[k] * br[k] - ai[k] * bi[k]; ai[k] = ar[k] * bi[k] + ai[k] * br[k]; ar[k] = r; }
+ fft2pow(ar, ai, true);
+ for (let k = 0; k < n; k++) { const r = ar[k] / m, i = ai[k] / m; re[k] = r * wr[k] - i * wi[k]; im[k] = r * wi[k] + i * wr[k]; }
+}
+function fft2d(re, im, w, h, inv) {
+ if (inv) for (let i = 0; i < im.length; i++) im[i] = -im[i];
+ const rr = new Float64Array(w), ri = new Float64Array(w);
+ for (let y = 0; y < h; y++) { const o = y * w; for (let x = 0; x < w; x++) { rr[x] = re[o + x]; ri[x] = im[o + x]; } dft(rr, ri); for (let x = 0; x < w; x++) { re[o + x] = rr[x]; im[o + x] = ri[x]; } }
+ const cr = new Float64Array(h), ci = new Float64Array(h);
+ for (let x = 0; x < w; x++) { for (let y = 0; y < h; y++) { cr[y] = re[y * w + x]; ci[y] = im[y * w + x]; } dft(cr, ci); for (let y = 0; y < h; y++) { re[y * w + x] = cr[y]; im[y * w + x] = ci[y]; } }
+ if (inv) { const n = w * h; for (let i = 0; i < re.length; i++) { re[i] /= n; im[i] = -im[i] / n; } }
+}
+function motionPsf(L, angle) {
+ // a horizontal line through the centre, rotated like cv2.warpAffine(getRotationMatrix2D(...)), bilinear
+ const c = L >> 1, t = angle * Math.PI / 180, al = Math.cos(t), be = Math.sin(t);
+ const m = [al, be, (1 - al) * c - be * c, -be, al, be * c + (1 - al) * c];
+ const D = m[0] * m[4] - m[1] * m[3], iv = [m[4] / D, -m[1] / D, 0, -m[3] / D, m[0] / D, 0];
+ iv[2] = -(iv[0] * m[2] + iv[1] * m[5]); iv[5] = -(iv[3] * m[2] + iv[4] * m[5]);
+ const src = (x, y) => (x >= 0 && x < L && y === c) ? 1 : 0;
+ const psf = new Float64Array(L * L); let sum = 0;
+ for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+  const sx = iv[0] * x + iv[1] * y + iv[2], sy = iv[3] * x + iv[4] * y + iv[5], x0 = Math.floor(sx), y0 = Math.floor(sy), fx = sx - x0, fy = sy - y0;
+  const v = src(x0, y0) * (1 - fx) * (1 - fy) + src(x0 + 1, y0) * fx * (1 - fy) + src(x0, y0 + 1) * (1 - fx) * fy + src(x0 + 1, y0 + 1) * fx * fy;
+  psf[y * L + x] = v; sum += v; }
+ return psf.map(v => v / sum);
+}
+const hCache = new Map();
+function wiener(a, w, h, {length, angle, k}) {
+ const L = length | 0, P = L, W = w + 2 * P, H = h + 2 * P;
+ const gr = new Float64Array(W * H), gi = new Float64Array(W * H);
+ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) gr[y * W + x] = a[R1(y - P, h) * w + R1(x - P, w)] / 255;   // BORDER_REFLECT
+ const key = `${L},${angle},${W},${H}`; let HF = hCache.get(key);
+ const psf = motionPsf(L, angle);
+ if (!HF) {
+  const hr = new Float64Array(W * H), hi = new Float64Array(W * H), c = L >> 1;
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) hr[((y - c + H) % H) * W + ((x - c + W) % W)] += psf[y * L + x];  // np.roll
+  fft2d(hr, hi, W, H, false); HF = [hr, hi]; hCache.clear(); hCache.set(key, HF);
+ }
+ fft2d(gr, gi, W, H, false);
+ const [hr, hi] = HF;
+ for (let i = 0; i < gr.length; i++) {       // conj(H) G / (|H|^2 + k)
+  const d = hr[i] * hr[i] + hi[i] * hi[i] + k, r = (hr[i] * gr[i] + hi[i] * gi[i]) / d, im = (hr[i] * gi[i] - hi[i] * gr[i]) / d;
+  gr[i] = r; gi[i] = im; }
+ fft2d(gr, gi, W, H, true);
+ const out = new Uint8Array(w * h);
+ for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) out[y * w + x] = Math.round(Math.min(Math.max(gr[(y + P) * W + x + P], 0), 1) * 255);
+ return {out, psf, L, k};
+}
+const RUN = {he: a => he(a), clahe, gamma, retinex, gauss, median, unsharp, wiener};
+
+// ---------------------------------------------------------------- metrics (main.evaluate)
+function box7(a, w, h) { return sep(a, w, h, new Float64Array(7).fill(1 / 7), R1); }   // scipy uniform_filter, mode reflect
+function ssim(x, y, w, h) {
+ const X = Float64Array.from(x), Y = Float64Array.from(y);
+ const ux = box7(X, w, h), uy = box7(Y, w, h), uxx = box7(X.map(v => v * v), w, h), uyy = box7(Y.map(v => v * v), w, h), uxy = box7(X.map((v, i) => v * Y[i]), w, h);
+ const cov = 49 / 48, C1 = (0.01 * 255) ** 2, C2 = (0.03 * 255) ** 2; let s = 0, n = 0;
+ for (let r = 3; r < h - 3; r++) for (let c = 3; c < w - 3; c++) { const i = r * w + c;
+  const vx = cov * (uxx[i] - ux[i] ** 2), vy = cov * (uyy[i] - uy[i] ** 2), vxy = cov * (uxy[i] - ux[i] * uy[i]);
+  s += ((2 * ux[i] * uy[i] + C1) * (2 * vxy + C2)) / ((ux[i] ** 2 + uy[i] ** 2 + C1) * (vx + vy + C2)); n++; }
+ return s / n;
+}
+const SX = [-1, 0, 1, -2, 0, 2, -1, 0, 1], SY = [-1, -2, -1, 0, 0, 0, 1, 2, 1], LAP = [0, 1, 0, 1, -4, 1, 0, 1, 0], NK = [1, -2, 1, -2, 4, -2, 1, -2, 1];
+const edgesOf = (a, w, h) => { const gx = conv3(a, w, h, SX), gy = conv3(a, w, h, SY); return gx.map((v, i) => Math.hypot(v, gy[i])); };
+function corr(a, b) { const n = a.length; let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
+ let sab = 0, saa = 0, sbb = 0; for (let i = 0; i < n; i++) { const da = a[i] - ma, db = b[i] - mb; sab += da * db; saa += da * da; sbb += db * db; }
+ return saa > 0 && sbb > 0 ? sab / Math.sqrt(saa * sbb) : 0; }
+function variance(a) { let m = 0; for (const v of a) m += v; m /= a.length; let s = 0; for (const v of a) s += (v - m) ** 2; return s / a.length; }
+function noise(a, w, h) { const r = conv3(a, w, h, NK); let s = 0; for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) s += Math.abs(r[y * w + x]); return Math.sqrt(Math.PI / 2) * s / (6 * (w - 2) * (h - 2)); }
+const refEdges = new Map();
+function evaluate(img, ref, w, h, refKey) {
+ let mse = 0, mae = 0; for (let i = 0; i < img.length; i++) { const d = img[i] - ref[i]; mse += d * d; mae += Math.abs(d); }
+ mse /= img.length; mae /= img.length;
+ if (!refEdges.has(refKey)) refEdges.set(refKey, edgesOf(ref, w, h));
+ return {MSE: mse, MAE: mae, PSNR: 10 * Math.log10(255 ** 2 / Math.max(mse, 1e-10)), SSIM: ssim(ref, img, w, h),
+  Edge: corr(edgesOf(img, w, h), refEdges.get(refKey)), Sharpness: variance(conv3(img, w, h, LAP)), Noise: noise(img, w, h)};
+}
+
+// ---------------------------------------------------------------- page
+const $ = s => document.querySelector(s);
+const plates = {};
+function loadGray(src) {
+ return new Promise((ok, fail) => { const im = new Image(); im.onload = () => {
+  const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+  const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(im, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height);
+  for (let i = 0; i < g.length; i++) g[i] = d[i * 4];
+  ok({w: c.width, h: c.height, g}); }; im.onerror = fail; im.src = src; });
+}
+function toCanvas(canvas, g, w, h, scale = 1) {
+ const c = document.createElement("canvas"); c.width = w; c.height = h;
+ const x = c.getContext("2d"), id = x.createImageData(w, h);
+ for (let i = 0; i < g.length; i++) { id.data[i * 4] = id.data[i * 4 + 1] = id.data[i * 4 + 2] = g[i]; id.data[i * 4 + 3] = 255; }
+ x.putImageData(id, 0, 0);
+ if (canvas) { canvas.width = w * scale; canvas.height = h * scale; const cx = canvas.getContext("2d"); cx.imageSmoothingQuality = "high"; cx.drawImage(c, 0, 0, w * scale, h * scale); }
+ return c;
+}
+const METRICS = [["PSNR", 2, 1, " dB"], ["SSIM", 4, 1, ""], ["MSE", 1, -1, ""], ["MAE", 2, -1, ""], ["Edge", 4, 1, ""], ["Sharpness", 2, 0, ""], ["Noise", 2, 0, ""]];
+let cur = null, baseScores = {}, sharpScores = {};
+
+function drawSplit() {
+ if (!cur) return;
+ const c = $("#splitc"), {w, h} = cur, s = 2, x = c.getContext("2d");
+ c.width = w * s; c.height = h * s; x.imageSmoothingQuality = "high";
+ x.drawImage(cur.after, 0, 0, w * s, h * s);
+ const cut = Math.round(w * s * state.split);
+ if (cut > 0) x.drawImage(cur.before, 0, 0, cut / s, h, 0, 0, cut, h * s);
+ x.fillStyle = "#F5F1EA"; x.fillRect(cut - 1.5, 0, 3, h * s);
+ x.beginPath(); x.arc(cut, h * s / 2, 20, 0, 2 * Math.PI); x.fillStyle = "#D3AE6C"; x.fill(); x.lineWidth = 3; x.strokeStyle = "#060D1E"; x.stroke();
+ x.fillStyle = "#0C1733"; x.font = "600 16px Hanken Grotesk, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("◀ ▶", cut, h * s / 2 + 1);
+ const chip = (t, fg, bg, right) => { x.font = "500 16px JetBrains Mono, monospace"; const tw = x.measureText(t).width + 26, X = right ? w * s - 14 - tw : 14;
+  x.fillStyle = bg; x.beginPath(); x.roundRect(X, 14, tw, 32, 16); x.fill(); x.fillStyle = fg; x.textAlign = "left"; x.fillText(t, X + 13, 31); };
+ chip("Blurred", "#F5F1EA", "#0C1733", false); chip(TECH[state.method].name, "#0C1733", "#D3AE6C", true);
+}
+
+const svgNS = "http://www.w3.org/2000/svg";
+function svgSet(svg, inner) { svg.innerHTML = inner; }
+function curve(lut, color, width = 2, extra = "") {
+ const pts = Array.from(lut, (v, i) => `${(20 + i / 255 * 270).toFixed(1)},${(160 - v / 255 * 150).toFixed(1)}`).join(" ");
+ return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="${width}" ${extra}/>`;
+}
+const axes = `<line x1="20" y1="160" x2="290" y2="160" stroke="#3C507E"/><line x1="20" y1="10" x2="20" y2="160" stroke="#3C507E"/><line x1="20" y1="160" x2="290" y2="10" stroke="#3C507E" stroke-dasharray="4 4"/><text x="290" y="156" fill="#A6A7AC" font-size="11" text-anchor="end">input r</text><text x="25" y="20" fill="#A6A7AC" font-size="11">output s</text>`;
+
+function drawInside(id, res, p) {
+ const svg = $("#insides"), cv = $("#insidec"), title = $("#insideTitle"), note = $("#insideNote");
+ const show = img => { cv.hidden = !img; svg.style.display = img ? "none" : "block"; };
+ const {w, h} = cur;
+ if (id === "he") { show(false); title.textContent = "Mapping s = T(r)"; svgSet(svg, axes + curve(res.lut, "#D3AE6C", 2.5));
+  note.textContent = "The scaled CDF of this plate. Steep parts spread crowded gray levels apart."; }
+ else if (id === "clahe") { show(false); title.textContent = `${(p.grid | 0) ** 2} tile mappings`;
+  svgSet(svg, axes + res.luts.slice(0, 256).map(l => curve(l, "rgba(211,174,108,.35)", 1)).join("") + curve(res.global, "#F5F1EA", 2, 'stroke-dasharray="5 4"'));
+  note.textContent = "Gold: each tile's clipped mapping. Dashed: global equalization. Clipping keeps the gold curves flatter."; }
+ else if (id === "gamma") { show(false); title.textContent = `s = 255 (r/255)^${p.gamma.toFixed(1)}`; svgSet(svg, axes + curve(res.lut, "#D3AE6C", 2.5));
+  note.textContent = p.gamma < 1 ? "Above the diagonal: every level gets brighter, dark ones most." : p.gamma > 1 ? "Below the diagonal: the image gets darker." : "On the diagonal: nothing changes."; }
+ else if (id === "retinex") { show(true); title.textContent = "Estimated illumination G_σ * I"; toCanvas(cv, res.illum, w, h);
+  note.textContent = "The slowly varying light that Retinex divides out (subtracts in log space)."; }
+ else if (id === "gauss") { show(false); const k = res.kernel, n = k.length, mx = k[(n - 1) / 2] ** 2, cs = Math.min(150 / n, 22), x0 = 150 - cs * n / 2, y0 = 85 - cs * n / 2;
+  let s = ""; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = k[i] * k[j];
+   s += `<rect x="${x0 + i * cs}" y="${y0 + j * cs}" width="${cs - 1}" height="${cs - 1}" rx="2" fill="#D3AE6C" fill-opacity="${(0.08 + 0.92 * v / mx).toFixed(3)}"/>`; }
+  title.textContent = `${n} × ${n} weights, σ = ${(0.3 * ((n - 1) * 0.5 - 1) + 0.8).toFixed(2)}`; svgSet(svg, s);
+  note.textContent = `Centre weight ${(k[(n - 1) / 2] ** 2).toFixed(3)}; the weights sum to 1, so flat areas keep their brightness.`; }
+ else if (id === "median") { show(true); title.textContent = "What the median removed (× 8)"; toCanvas(cv, cur.blur.map((v, i) => Math.min(255, Math.abs(v - res.out[i]) * 8)), w, h);
+  note.textContent = "Bright pixels changed most: isolated specks and the tips of strokes."; }
+ else if (id === "unsharp") { show(true); title.textContent = "Detail mask f − G_σ * f (× 4)"; toCanvas(cv, Uint8Array.from(res.mask, v => u8(128 + 4 * v)), w, h);
+  note.textContent = `Gray is zero. This layer, times ${p.amount.toFixed(1)}, is added back to the plate.`; }
+ else if (id === "wiener") { show(false); title.textContent = `Gains along the blur, L = ${res.L}, K = ${res.k}`;
+  const N = 200, L = res.L, X = u => 20 + u / 0.5 * 270, Y = g => 160 - Math.min(g, 3) / 3 * 150;
+  const line = f => Array.from({length: N + 1}, (_, i) => { const u = 0.5 * i / N; return `${X(u).toFixed(1)},${Y(f(u)).toFixed(1)}`; }).join(" ");
+  const Hm = u => u === 0 ? 1 : Math.abs(Math.sin(Math.PI * u * L) / (L * Math.sin(Math.PI * u)));
+  svgSet(svg, `<line x1="20" y1="160" x2="290" y2="160" stroke="#3C507E"/><line x1="20" y1="10" x2="20" y2="160" stroke="#3C507E"/><line x1="20" y1="${Y(1)}" x2="290" y2="${Y(1)}" stroke="#3C507E" stroke-dasharray="4 4"/>
+   <polyline points="${line(u => 1 / Math.max(Hm(u), 1e-3))}" fill="none" stroke="#FFB4A8" stroke-width="1.5" stroke-dasharray="5 4"/>
+   <polyline points="${line(Hm)}" fill="none" stroke="#8E96AD" stroke-width="2"/>
+   <polyline points="${line(u => Hm(u) / (Hm(u) ** 2 + res.k))}" fill="none" stroke="#D3AE6C" stroke-width="2.5"/>
+   <text x="286" y="${Y(1) - 5}" fill="#A6A7AC" font-size="11" text-anchor="end">gain 1</text><text x="286" y="152" fill="#A6A7AC" font-size="11" text-anchor="end">frequency u → 0.5</text>
+   <text x="200" y="22" fill="#FFB4A8" font-size="11">inverse 1/|H|</text><text x="200" y="36" fill="#D3AE6C" font-size="11">Wiener</text><text x="200" y="50" fill="#8E96AD" font-size="11">blur |H|</text>`);
+  note.textContent = "Where the blur |H| drops to zero the inverse filter shoots up; Wiener's gain stays bounded, and larger K keeps it lower."; }
+}
+
+function histo(a) { const h = new Float64Array(256); for (const v of a) h[v]++; const o = new Float64Array(256);
+ for (let i = 0; i < 256; i++) { let s = 0; for (let j = -2; j <= 2; j++) s += h[Math.min(255, Math.max(0, i + j))]; o[i] = s / 5 / a.length; } return o; }
+function drawHist(res) {
+ const sets = [[histo(cur.blur), "#8E96AD", 1.5], [histo(res), "#D3AE6C", 2.5], [histo(cur.sharp), "#F5F1EA", 1.8]];
+ const peak = Math.max(...sets.map(([h]) => Array.from(h).sort((a, b) => a - b)[253])) * 1.15;
+ const pts = h => Array.from(h, (v, i) => `${(10 + i / 255 * 280).toFixed(1)},${(150 - Math.min(v / peak, 1) * 138).toFixed(1)}`).join(" ");
+ $("#hist").innerHTML = [0, 64, 128, 192, 255].map(g => `<line x1="${10 + g / 255 * 280}" y1="10" x2="${10 + g / 255 * 280}" y2="150" stroke="#1B2A55"/><text x="${10 + g / 255 * 280}" y="165" fill="#A6A7AC" font-size="10" text-anchor="middle">${g}</text>`).join("")
+  + `<polygon points="10,150 ${pts(sets[1][0])} 290,150" fill="rgba(211,174,108,.16)"/>` + sets.map(([h, c, wd]) => `<polyline points="${pts(h)}" fill="none" stroke="${c}" stroke-width="${wd}"/>`).join("");
+}
+
+function drawScores(s) {
+ $("#scores").innerHTML = METRICS.map(([k, d, dir, unit]) => {
+  const v = s[k], b = baseScores[k], diff = v - b, same = Math.abs(diff) < 10 ** -(d + 1);
+  const cls = dir === 0 || same ? "" : (diff > 0) === (dir > 0) ? "up" : "dn";
+  const pill = same ? "= input" : `${diff > 0 ? "▲ +" : "▼ −"}${Math.abs(diff).toFixed(d)}`;
+  const sub = dir === 0 ? `sharp plate ${sharpScores[k].toFixed(d)}` : dir > 0 ? "higher is better" : "lower is better";
+  return `<div class="score"><h6>${k}</h6><b>${v.toFixed(d)}${unit}</b><em class="${cls}">${pill}</em><span>${sub}</span></div>`; }).join("");
+}
+
+let pending = false;
+function render() {
+ if (pending || !cur) return; pending = true;
+ requestAnimationFrame(() => { pending = false;
+  const id = state.method, p = state.values[id], {w, h} = cur;
+  const res = RUN[id](cur.blur, w, h, p);
+  cur.after = toCanvas(null, res.out, w, h);
+  drawSplit(); drawInside(id, res, p); drawHist(res.out);
+  drawScores(evaluate(res.out, cur.sharp, w, h, state.plate));
+ });
+}
+
+function paramsUI() {
+ const id = state.method, box = $("#params");
+ box.innerHTML = TECH[id].params.length ? TECH[id].params.map(([k, lo, hi, st]) =>
+  `<div class="param"><label for="p-${k}">${k}<output id="o-${k}"></output></label><input type="range" id="p-${k}" data-k="${k}" min="${lo}" max="${hi}" step="${st}"></div>`).join("")
+  : `<small>Histogram equalization has no parameters.</small>`;
+ for (const [k, , , st] of TECH[id].params) { const inp = $(`#p-${k}`); inp.value = state.values[id][k]; $(`#o-${k}`).textContent = (+inp.value).toFixed(st < 1 ? String(st).split(".")[1].length : 0); }
+ document.querySelectorAll(".tbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === id));
+}
+
+async function setPlate(name) {
+ state.plate = name;
+ document.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === name));
+ if (!plates[name]) { const [b, s] = await Promise.all([loadGray(`img/${name}_blur.png`), loadGray(`img/${name}_sharp.png`)]); plates[name] = {w: b.w, h: b.h, blur: b.g, sharp: s.g}; }
+ const P = plates[name]; cur = {...P, before: toCanvas(null, P.blur, P.w, P.h)};
+ toCanvas($("#sharpc"), P.sharp, P.w, P.h);
+ baseScores = evaluate(P.blur, P.sharp, P.w, P.h, name); sharpScores = evaluate(P.sharp, P.sharp, P.w, P.h, name);
+ render();
+}
+
+$("#plates").addEventListener("click", e => { const b = e.target.closest(".chip"); if (b) setPlate(b.dataset.p); });
+$("#tech").addEventListener("click", e => { const b = e.target.closest(".tbtn"); if (b) { state.method = b.dataset.t; paramsUI(); render(); } });
+$("#params").addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; state.values[state.method][k] = +e.target.value;
+ const st = +e.target.step; $(`#o-${k}`).textContent = (+e.target.value).toFixed(st < 1 ? String(st).split(".")[1].length : 0); render(); });
+$("#reset").addEventListener("click", () => { state.values[state.method] = tuned(state.method); paramsUI(); render(); });
+document.querySelectorAll(".try").forEach(b => b.addEventListener("click", () => { state.method = b.dataset.t; paramsUI(); render(); document.querySelector(".lab").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); }));
+const sp = $("#split");
+const move = e => { const r = sp.getBoundingClientRect(); state.split = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1); drawSplit(); };
+sp.addEventListener("pointerdown", e => { sp.setPointerCapture(e.pointerId); move(e); });
+sp.addEventListener("pointermove", e => { if (sp.hasPointerCapture(e.pointerId)) move(e); });
+sp.tabIndex = 0; sp.setAttribute("role", "slider"); sp.setAttribute("aria-label", "Divider position");
+sp.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { state.split = Math.min(Math.max(state.split + (e.key === "ArrowLeft" ? -0.05 : 0.05), 0), 1); drawSplit(); e.preventDefault(); } });
+document.querySelectorAll(".codebox").forEach(box => { const b = document.createElement("button"); b.className = "copy"; b.textContent = "Copy";
+ b.addEventListener("click", async () => { try { await navigator.clipboard.writeText(box.querySelector("code").textContent); b.textContent = "Copied"; } catch { b.textContent = "Select and copy"; } setTimeout(() => b.textContent = "Copy", 1600); });
+ box.appendChild(b); });
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => state);
+const boot = d => { if (d && d.values) { Object.assign(state, d); } paramsUI(); setPlate(state.plate); };
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+window.__lab = {RUN, evaluate, plates, state};
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+ const go = () => { if (!window.katex) return; document.querySelectorAll(".tex").forEach(el => {
+  try { katex.render(el.dataset.tex, el, {displayMode: true, throwOnError: false}); } catch (e) {} }); };
+ go();
+}
+</script>
+</body>
+</html>
