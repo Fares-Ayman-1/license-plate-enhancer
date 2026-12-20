@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شرح كود مشروع تحسين صور اللوحات سطراً بسطر</title>
+<meta name="claude:search" content="Arabic, right-to-left, line-by-line walkthrough of the Python code of a grayscale license plate enhancement project: methods.py (eight enhancement techniques), main.py (tuning and evaluation pipeline), report.py (Word report and PowerPoint), gui.py (tkinter GUI with themes) and the explainer build script. Each file is split into blocks; each block shows the real code beside Arabic explanations line by line. Navy, cream and gold; a long reference document.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Sora:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light dark;
+--navy:#0C1733;--cream:#F5F1EA;--gold:#D3AE6C;--goldb:#E3C58A;
+--bg:light-dark(#F5F1EA,#091631);--surf:light-dark(#FFFFFF,#16275A);--surf2:light-dark(#FBF8F2,#112251);
+--ink:light-dark(#0C1733,#F5F1EA);--mut:light-dark(#555D70,#B9BBC3);--line:light-dark(#E5DFD0,#3C507E);
+--tint:light-dark(#F5EDDF,#2A3358);--acc:light-dark(#0C1733,#E3C58A);
+--ar:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;--mono:"JetBrains Mono",Consolas,monospace;--lat:"Sora","Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 var(--ar);overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.25;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.5vw,46px)}h3{font-size:20px}
+h2{font:600 clamp(24px,3vw,34px)/1.2 var(--lat);letter-spacing:-.02em;text-align:right}
+p{margin:0 0 .8em}
+a{color:inherit;text-decoration-color:var(--gold);text-underline-offset:4px}
+code{font-family:var(--mono);font-size:.84em;unicode-bidi:isolate;background:var(--tint);border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:max(4vw,14px)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:var(--cream);border-bottom:1px solid #3C507E}
+.top .wrap{display:flex;align-items:center;gap:18px;padding-block:8px;max-width:none}
+.brand{flex:none;font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center;text-decoration:none}
+.brand b{color:var(--gold)}
+.links{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.links a{flex:none;color:#C9CCD6;text-decoration:none;font:500 14px var(--mono);padding:9px 12px;border-radius:999px}
+.links a:hover{background:#112251;color:var(--cream)}
+
+.hero{background:radial-gradient(100% 85% at 22% 38%,rgba(42,72,145,.31),transparent 54%),radial-gradient(72% 64% at 78% 92%,rgba(211,174,108,.1),transparent 62%),linear-gradient(225deg,#060D1E 0%,#091631 55%,#0A1B3C 100%);color:var(--cream);padding-block:clamp(36px,5vw,64px)}
+.hero p{color:#C9CCD6;max-width:72ch;font-size:18px}
+.eyebrow{display:inline-block;font:500 13px var(--ar);color:var(--gold);border:1px solid rgba(211,174,108,.5);border-radius:999px;padding:2px 14px;margin-bottom:12px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 26px}
+.stats div{border:1px solid #3C507E;border-radius:14px;padding:8px 16px;background:rgba(22,39,90,.55)}
+.stats b{display:block;font:600 26px var(--lat);color:var(--goldb)}
+.stats span{font-size:14px;color:#C9CCD6}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.fcard{display:block;text-decoration:none;border:1px solid #3C507E;border-radius:16px;padding:14px 16px;background:rgba(22,39,90,.55)}
+.fcard:hover{border-color:var(--gold)}
+.fcard b{display:block;font:500 16px var(--mono);color:var(--goldb);text-align:right}
+.fcard span{display:block;font-size:15px;color:#E8E6E0;line-height:1.5;margin:4px 0}
+.fcard em{font-style:normal;font-size:13px;color:#A6A7AC}
+.how{margin-top:22px;font-size:15px!important}
+
+.file{padding-block:clamp(34px,5vw,60px);border-bottom:1px solid var(--line)}
+.fhead{margin-bottom:14px}
+.fhead .eyebrow{color:light-dark(#0C1733,#E3C58A);background:light-dark(#F5EDDF,transparent);border-color:light-dark(#E5DFD0,rgba(211,174,108,.5))}
+.role{color:var(--mut);font-size:15px}
+.intro{max-width:80ch;font-size:17.5px}
+.toc{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:12px 18px;margin:18px 0 26px}
+.toc summary{cursor:pointer;font-weight:600}
+.toc ol{margin:10px 0 0;padding-inline-start:22px;columns:2 320px;column-gap:28px;font-size:15px}
+.toc li{break-inside:avoid;margin-bottom:4px}
+.rng{font:500 12.5px var(--mono);color:var(--mut);white-space:nowrap}
+
+.block{background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2.4vw,26px);margin-bottom:18px;box-shadow:0 1px 2px rgba(12,23,51,.04),0 18px 40px -28px rgba(12,23,51,.22)}
+.bhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:6px}
+.bhead h3{margin:0}
+.bhead .rng{background:var(--tint);border-radius:999px;padding:2px 10px}
+.summary{color:var(--ink);max-width:90ch;font-size:16.5px}
+.rows{display:grid;gap:0;margin-top:12px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0 18px;padding:10px 0;border-bottom:1px solid var(--line)}
+.code{margin:0;direction:ltr;text-align:left;background:#0C1733;color:#E8E6E0;border-radius:10px;padding:8px 12px;font:13px/1.65 var(--mono);overflow-x:auto;font-variant-ligatures:none;tab-size:4;align-self:start}
+.code code{background:none;padding:0;font-size:inherit;unicode-bidi:normal;overflow-wrap:normal}
+.code .ln{display:inline-block;width:3.2em;color:#6F7A96;user-select:none}
+.code .com{color:#8E96AD;font-style:italic}.code .kw{color:#E3C58A}.code .str{color:#7FDDB4}.code .num{color:#FFC2B8}
+.note{font-size:16px;line-height:1.75}
+.note p{margin:0 0 .4em}
+.lab{display:inline-block;font-size:12.5px;color:var(--mut);margin-bottom:2px}
+.lab b{font:500 12.5px var(--mono);color:var(--acc)}
+footer{background:var(--navy);color:#C9CCD6;padding-block:28px;font-size:15px}
+footer a{color:var(--cream)}
+.totop{position:fixed;left:18px;bottom:18px;z-index:4;background:var(--gold);color:var(--navy);border:0;border-radius:999px;width:46px;height:46px;font:600 20px var(--lat);cursor:pointer;box-shadow:0 10px 26px -12px rgba(211,174,108,.7)}
+@media(max-width:900px){.row{grid-template-columns:minmax(0,1fr)}.code{margin-bottom:8px}}
+@media(max-width:520px){body{font-size:16px}.note{font-size:15.5px}.code{font-size:12px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <a class="brand" href="#start"><svg width="15" height="15" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-10 2.2-2.2 10 0 2.2 2.2 0 10-2.2 2.2-10 0-2.2-2.2Z" fill="#D3AE6C"/></svg>شرح <b>الكود</b></a>
+ <nav class="links" aria-label="الملفات">{{nav}}</nav>
+</div></header>
+
+<section class="hero" id="start"><div class="wrap">
+ <span class="eyebrow">مشروع تحسين صور اللوحات الرمادية · LPBlur</span>
+ <h1>شرح الكود ملفاً ملفاً، وكتلةً كتلة، وسطراً بسطر</h1>
+ <p>هذه الصفحة تشرح كل سطر في كود المشروع بالعربية. كل ملف مقسّم إلى كتل منطقية (استيرادات، ثوابت، دوال، أجزاء من دالة طويلة). لكل كتلة شرح عام لفكرتها وسبب كتابتها بهذا الشكل، ثم صفوف: الكود الحقيقي من الملف على جهة، وشرح كل سطر أو مجموعة أسطر متقاربة على الجهة الأخرى.</p>
+ <div class="stats"><div><b>5</b><span>ملفات</span></div><div><b>{{total_lines}}</b><span>سطر كود</span></div><div><b>{{total_notes}}</b><span>شرح سطر</span></div></div>
+ <div class="cards">{{cards}}</div>
+ <p class="how">الترتيب المقترح للقراءة: <code dir="ltr">methods.py</code> أولاً لأنه أبسطها وفيه الرياضيات، ثم <code dir="ltr">main.py</code> الذي يستعمله، ثم <code dir="ltr">report.py</code>، ثم الواجهة <code dir="ltr">gui.py</code> وهي الأطول. الأسطر الفارغة لا تُعرض، لذلك قد تقفز أرقام الأسطر.</p>
+</div></section>
+
+<main class="wrap">
+{{sections}}
+</main>
+
+<footer><div class="wrap">
+ <p style="margin:0">الكود في المستودع <a href="https://github.com/Fares-Ayman-1/license-plate-enhancer" dir="ltr">github.com/Fares-Ayman-1/license-plate-enhancer</a> · صفحة الرياضيات التفاعلية <a href="https://license-plate-explainer.vercel.app" dir="ltr">license-plate-explainer.vercel.app</a></p>
+</div></footer>
+<button class="totop" id="totop" aria-label="العودة إلى الأعلى">↑</button>
+<script>
+{
+ document.getElementById("totop").addEventListener("click", () => document.getElementById("start").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
+}
+</script>
+</body>
+</html>
