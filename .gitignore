@@ -1,0 +1,5 @@
+# LPBlur dataset: download it yourself (see README), it is not ours to redistribute and is 150 MB
+data/
+__pycache__/
+*.pyc
+~$*

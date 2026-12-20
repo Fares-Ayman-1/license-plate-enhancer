@@ -1,0 +1,9 @@
+method,parameters
+Hist. Equalization,none
+CLAHE,"clip=1.0, grid=8"
+Gamma,gamma=0.9
+Retinex,sigma=60
+Gaussian,size=5
+Median,size=5
+Unsharp,"amount=0.5, sigma=1.0"
+Wiener,"length=5, angle=0, k=0.1"

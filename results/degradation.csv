@@ -1,0 +1,7 @@
+light,image type,Mean intensity,Contrast (std),Sharpness,Noise
+All,Blurred,93.01,38.16,6.92,0.27
+All,Sharp,95.04,40.68,15.86,0.31
+Low light,Blurred,50.21,22.24,4.53,0.24
+Low light,Sharp,51.76,23.63,8.21,0.26
+Normal light,Blurred,127.47,50.97,8.85,0.29
+Normal light,Sharp,129.89,54.41,22.02,0.35
