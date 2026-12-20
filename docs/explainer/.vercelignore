@@ -1,0 +1,6 @@
+build.py
+template.html
+__pycache__
+.env.local
+.vercel
+.gitignore
