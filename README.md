@@ -1,3 +1,7 @@
+# License Plate Enhancer
+
+![الواجهة (الثيم الغامق)](docs/screenshots/gui-dark.png)
+
 <div dir="rtl">
 
 # طريقة التشغيل
@@ -60,5 +64,19 @@ python gui.py
 الواجهة بستايل Quantro AI (navy / cream / gold) واللوجو في `assets/`. خطوط البراند (Sora و Hanken Grotesk و JetBrains Mono)
 لو حطيت ملفات الـ `.ttf` بتاعتها في فولدر `fonts/` هتشتغل لوحدها من غير تسطيب، ولو مش موجودة هيستخدم Segoe UI.
 فيها ثيم فاتح وغامق: زرار الشمس/القمر في الهيدر (أو Ctrl+T) بيبدّل بينهم بأنيميشن دائري، وتقدر تفتحها فاتحة من الأول بـ `python gui.py --light`.
+
+## صور من الواجهة
+
+**التبديل بين الثيمين** (Ctrl+T أو زرار الشمس/القمر):
+
+![أنيميشن التبديل بين الثيم الغامق والفاتح](docs/screenshots/theme-switch.gif)
+
+| غامق | فاتح |
+|---|---|
+| ![الواجهة بالثيم الغامق](docs/screenshots/gui-dark.png) | ![الواجهة بالثيم الفاتح](docs/screenshots/gui-light.png) |
+| ![Compare all بالثيم الغامق](docs/screenshots/compare-dark.png) | ![Compare all بالثيم الفاتح](docs/screenshots/compare-light.png) |
+
+فوق: الـ Before / After بخط فاصل بتسحبه، والـ sharp reference، والـ histogram، والأرقام مقارنةً بالصورة الـ blur.
+تحت: **Compare all**، كل الطرق على نفس اللوحة، والإطار الذهبي على أحسن SSIM.
 
 </div>
