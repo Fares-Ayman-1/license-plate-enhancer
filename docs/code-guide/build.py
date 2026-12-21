@@ -10,8 +10,12 @@ FILES = [
     ("methods.py", ["methods.json"], "التقنيات الثماني لتحسين الصورة"),
     ("main.py", ["main.json"], "خط التجربة: القراءة والتقسيم والضبط والتقييم والنتائج"),
     ("ocr.py", ["ocr.json"], "الإضافة الاختيارية: قراءة اللوحات بـ OCR قبل التحسين وبعده"),
-    ("report.py", ["report.json"], "بناء التقرير Word والعرض PowerPoint من النتائج"),
+    ("report.py", ["report.json"], "بناء تقرير Word من النتائج"),
+    ("presentation.py", ["presentation_1.json", "presentation_2.json", "presentation_3.json"],
+     "بناء العرض التقديمي PowerPoint من النتائج"),
     ("gui.py", ["gui_1.json", "gui_2.json", "gui_3.json"], "الواجهة الرسومية بتصميم Quantro والثيمين"),
+    ("build_exe.py", ["build_exe.json"], "تحويل الواجهة إلى برنامج exe مستقل"),
+    ("LicensePlateEnhancer.spec", ["exe_spec.json"], "وصفة PyInstaller: ما يدخل في البرنامج وما يُستبعد"),
     ("docs/explainer/build.py", ["explainer_build.json"], "بناء صفحة الشرح التفاعلية من القالب"),
 ]
 
@@ -98,6 +102,7 @@ page = (page.replace("{{cards}}", "\n".join(cards))
             .replace("{{sections}}", "\n".join(sections))
             .replace("{{total_lines}}", f"{total_lines:,}")
             .replace("{{total_notes}}", f"{total_notes:,}")
+            .replace("{{n_files}}", str(len(sections)))
             .replace("{{nav}}", "".join(f'<a href="#{slug(p)}" dir="ltr">{html.escape(p.replace("docs/", ""))}</a>'
                                         for p, _, _ in FILES)))
 (HERE / "index.html").write_text(page, encoding="utf-8")

@@ -137,7 +137,7 @@ th{font-weight:600;color:var(--mut);font-size:14px}
 .answers .card p{font-size:16px}
 .big{font:600 34px/1.1 var(--head);letter-spacing:-.02em;color:var(--acc);display:block;margin:4px 0 8px}
 .mark{background:var(--tint);border-radius:4px;padding:0 4px}
-.files{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.files{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .files .card{padding:16px 18px}
 .files h3{font:500 16px var(--mono);letter-spacing:0;margin-bottom:6px}
 .files ul{margin:0;padding-left:18px;font-size:15px;color:var(--mut)}
@@ -258,7 +258,7 @@ footer a{color:var(--cream)}
     <rect x="700" y="146" width="112" height="38" rx="8" style="fill:var(--surf2)"/><text x="706" y="162" fill="currentColor" font-weight="600">best parameters</text><text x="706" y="178" opacity=".75">only this crosses</text>
     <line x1="780" y1="268" x2="820" y2="268" stroke="currentColor" marker-end="url(#ar)"/>
     <rect x="825" y="200" width="165" height="108" rx="14" fill="none" stroke="currentColor"/>
-    <text x="907" y="228" text-anchor="middle" font-weight="600">results/</text><text x="907" y="247" text-anchor="middle">summary, cases, OCR</text><text x="907" y="265" text-anchor="middle">figures, examples/</text><text x="907" y="290" text-anchor="middle" opacity=".75">report.py → .docx, .pptx</text>
+    <text x="907" y="228" text-anchor="middle" font-weight="600">results/</text><text x="907" y="247" text-anchor="middle">summary, cases, OCR</text><text x="907" y="265" text-anchor="middle">figures, examples/</text><text x="907" y="290" text-anchor="middle" opacity=".75">report.py, presentation.py</text>
    </g>
   </svg>
   <figcaption>The split is by file name and fixed (seed 0): 7,287 training, 1,040 validation and 2,081 test plates, sharing no file. Tuning reads only training plates, validation only checks the choice, and the only thing that reaches the test side is the chosen parameter values.</figcaption>
@@ -483,13 +483,14 @@ footer a{color:var(--cream)}
 </div></section>
 
 <section class="band" id="code"><div class="wrap">
- <h2>Five files, one direction of data</h2>
+ <h2>Six files, one direction of data</h2>
  <div class="files">
   <div class="card"><h3>methods.py</h3><ul><li>the 8 techniques</li><li><code>motion_psf()</code></li><li>pure functions: uint8 in, uint8 out</li></ul></div>
   <div class="card"><h3>main.py</h3><ul><li><code>read_gray</code>, <code>split_names</code>, <code>load_pairs</code></li><li><code>tune</code> (train + validation), <code>apply_all</code>, <code>evaluate</code></li><li>case labels, writes <code>results/</code></li></ul></div>
   <div class="card"><h3>ocr.py</h3><ul><li>EasyOCR on 97 labelled plates</li><li>CER, CRR per technique</li><li>do PSNR / SSIM predict reading?</li></ul></div>
-  <div class="card"><h3>report.py</h3><ul><li>reads <code>results/*.csv</code></li><li>answers the questions</li><li>writes Report.docx and Presentation.pptx</li></ul></div>
-  <div class="card"><h3>gui.py</h3><ul><li>tkinter desktop lab</li><li>sliders start at tuned values</li><li>dark and light themes</li></ul></div>
+  <div class="card"><h3>report.py</h3><ul><li>reads <code>results/*.csv</code></li><li>answers the questions</li><li>writes Report.docx</li></ul></div>
+  <div class="card"><h3>presentation.py</h3><ul><li>25 slides from <code>results/</code></li><li>native charts, formulas, notes</li><li>writes Presentation.pptx</li></ul></div>
+  <div class="card"><h3>gui.py</h3><ul><li>tkinter desktop lab</li><li>sliders start at tuned values</li><li>dark and light themes</li><li><code>build_exe.py</code> → one .exe</li></ul></div>
  </div>
  <div class="two" style="margin-top:24px">
   <div>
@@ -498,8 +499,10 @@ footer a{color:var(--cream)}
 pip install -r requirements.txt
 python main.py --data data/LPBlur     <span class="com"># tune on train, check on validation, score 500 test plates</span>
 python ocr.py                         <span class="com"># optional: EasyOCR before and after enhancement</span>
-python report.py                      <span class="com"># Report.docx + Presentation.pptx</span>
-python gui.py                         <span class="com"># the desktop lab</span></code></pre></div>
+python report.py                      <span class="com"># Report.docx</span>
+python presentation.py                <span class="com"># Presentation.pptx</span>
+python gui.py                         <span class="com"># the desktop lab</span>
+python build_exe.py                   <span class="com"># dist/LicensePlateEnhancer.exe, no Python needed</span></code></pre></div>
    <p style="margin-top:14px">The desktop GUI does what the lab at the top of this page does, with the full dataset: browse 10,408 plates, compare all techniques side by side, and save results.</p>
   </div>
   <figure><img class="shot" src="img/gui.jpg" alt="The desktop GUI: technique list and sliders on the left, a before/after split of a plate, the sharp reference, a histogram and five score cards" loading="lazy" width="1400" height="733"><figcaption>gui.py in its dark theme, on plate grab1000 with CLAHE.</figcaption></figure>

@@ -7,8 +7,6 @@ import pandas as pd
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt
-from pptx import Presentation
-from pptx.util import Inches as In, Pt as PPt
 
 import main as M
 
@@ -240,290 +238,197 @@ REFERENCES = [
     "JaidedAI. EasyOCR. https://github.com/JaidedAI/EasyOCR",
 ]
 
-doc = Document()
-style = doc.styles["Normal"]
-style.font.name, style.font.size = "Calibri", Pt(11)
+
+def write_report():
+    doc = Document()
+    style = doc.styles["Normal"]
+    style.font.name, style.font.size = "Calibri", Pt(11)
 
 
-def table(df, size=9, widths=None):
-    t = doc.add_table(rows=1, cols=len(df.columns), style="Light Grid Accent 1")
-    for i, c in enumerate(df.columns):
-        t.rows[0].cells[i].text = str(c)
-    for row in df.itertuples(index=False):
-        cells = t.add_row().cells
-        for i, v in enumerate(row):
-            cells[i].text = (f"{v:.2f}" if abs(v) >= 100 else f"{v:.4f}") if isinstance(v, float) else str(v)
-    for r in t.rows:
-        for c in r.cells:
-            for p in c.paragraphs:
-                for run in p.runs:
-                    run.font.size = Pt(size)
-    doc.add_paragraph()
-    return t
+    def table(df, size=9, widths=None):
+        t = doc.add_table(rows=1, cols=len(df.columns), style="Light Grid Accent 1")
+        for i, c in enumerate(df.columns):
+            t.rows[0].cells[i].text = str(c)
+        for row in df.itertuples(index=False):
+            cells = t.add_row().cells
+            for i, v in enumerate(row):
+                cells[i].text = (f"{v:.2f}" if abs(v) >= 100 else f"{v:.4f}") if isinstance(v, float) else str(v)
+        for r in t.rows:
+            for c in r.cells:
+                for p in c.paragraphs:
+                    for run in p.runs:
+                        run.font.size = Pt(size)
+        doc.add_paragraph()
+        return t
 
 
-def para(text, style=None):
-    return doc.add_paragraph(text, style=style)
+    def para(text, style=None):
+        return doc.add_paragraph(text, style=style)
 
 
-def picture(path, width=6.3, caption=None):
-    doc.add_picture(path, width=Inches(width))
-    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-    if caption:
-        p = para(caption)
-        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.runs[0].italic = True
-        p.runs[0].font.size = Pt(9)
+    def picture(path, width=6.3, caption=None):
+        doc.add_picture(path, width=Inches(width))
+        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if caption:
+            p = para(caption)
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.runs[0].italic = True
+            p.runs[0].font.size = Pt(9)
 
 
-def math(path):
-    from PIL import Image
-    w = Image.open(path).width / 200 * 0.8
-    doc.add_picture(path, width=Inches(min(w, 6.3)))
-    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    def math(path):
+        from PIL import Image
+        w = Image.open(path).width / 200 * 0.8
+        doc.add_picture(path, width=Inches(min(w, 6.3)))
+        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
 
 
-doc.add_heading("Grayscale License Plate Image Enhancement for Improved Character Recognition", 0)
-para("Team members: ")
-para("Course: Image Processing - LPBlur project")
+    doc.add_heading("Grayscale License Plate Image Enhancement for Improved Character Recognition", 0)
+    para("Team members: ")
+    para("Course: Image Processing - LPBlur project")
 
-doc.add_heading("1. Introduction", 1)
-para("Automatic License Plate Recognition (ALPR) needs readable plate images, but real traffic cameras produce "
-     "plates degraded by motion blur, low illumination, low contrast and weather. This project studies how far "
-     "classical grayscale enhancement and restoration techniques can improve such plates. Each technique is "
-     "applied to blurred plates from the LPBlur dataset and compared with the matching sharp plate using objective "
-     "quality metrics, visual comparison and, as an extension, optical character recognition (OCR).")
+    doc.add_heading("1. Introduction", 1)
+    para("Automatic License Plate Recognition (ALPR) needs readable plate images, but real traffic cameras produce "
+         "plates degraded by motion blur, low illumination, low contrast and weather. This project studies how far "
+         "classical grayscale enhancement and restoration techniques can improve such plates. Each technique is "
+         "applied to blurred plates from the LPBlur dataset and compared with the matching sharp plate using objective "
+         "quality metrics, visual comparison and, as an extension, optical character recognition (OCR).")
 
-doc.add_heading("2. Problem definition", 1)
-para("Given a blurred grayscale plate image g and its sharp reference f of the same plate, find enhancement "
-     "operators T such that T(g) is closer to f and its characters are easier to read. The project answers four "
-     "questions: which technique (1) improves character visibility, (2) handles low illumination, (3) reduces blur "
-     "without excessive noise, and (4) preserves character edges and details. Constraints: grayscale processing, at "
-     "least four techniques, the sharp images used only as ground truth, and no parameter tuning on test images.")
+    doc.add_heading("2. Problem definition", 1)
+    para("Given a blurred grayscale plate image g and its sharp reference f of the same plate, find enhancement "
+         "operators T such that T(g) is closer to f and its characters are easier to read. The project answers four "
+         "questions: which technique (1) improves character visibility, (2) handles low illumination, (3) reduces blur "
+         "without excessive noise, and (4) preserves character edges and details. Constraints: grayscale processing, at "
+         "least four techniques, the sharp images used only as ground truth, and no parameter tuning on test images.")
 
-doc.add_heading("3. Dataset description", 1)
-para(f"LPBlur contains real pairs of motion-blurred and sharp license plate images of the same vehicles, captured "
-     f"at different speeds, illumination levels and weather conditions (including night and rain). The downloaded "
-     f"release holds {pairs_total:,} pairs (the project brief quotes 10,288) of 350 x 150 colour JPEG images in two "
-     f"folders, blur/ and sharp/, with identical file names, so each blurred image is paired with its reference by "
-     f"name. Most plates are Chinese blue plates (one Chinese province character, one letter, five letters or digits); "
-     f"some are green new-energy plates with six characters after the letter.")
-para(f"Split (fixed seed, by file name, no overlap): {n_train_split:,} training pairs, {n_val_split:,} validation "
-     f"pairs and {n_test_split:,} test pairs. Subsets used: 50 training pairs for the parameter search, 50 validation "
-     f"pairs to check the choice, and {total} test pairs for all results ({n_normal} normal light, {n_low} low light; "
-     f"low light = mean gray level of the blurred image below {M.LOW_LIGHT}).")
-para("Degradation of the test images (mean over images). The blur removes more than half of the sharpness while "
-     "brightness and contrast change only slightly: the main problem is blur, not exposure. Low-light plates have a "
-     "mean gray level near 50 and very low contrast.")
-table(degradation)
-picture(f"{R}/intensity_distribution.png", caption="Mean histograms of the blurred and sharp test images.")
-picture(f"{R}/histograms.png", 6, caption="Blurred vs sharp images and their histograms.")
+    doc.add_heading("3. Dataset description", 1)
+    para(f"LPBlur contains real pairs of motion-blurred and sharp license plate images of the same vehicles, captured "
+         f"at different speeds, illumination levels and weather conditions (including night and rain). The downloaded "
+         f"release holds {pairs_total:,} pairs (the project brief quotes 10,288) of 350 x 150 colour JPEG images in two "
+         f"folders, blur/ and sharp/, with identical file names, so each blurred image is paired with its reference by "
+         f"name. Most plates are Chinese blue plates (one Chinese province character, one letter, five letters or digits); "
+         f"some are green new-energy plates with six characters after the letter.")
+    para(f"Split (fixed seed, by file name, no overlap): {n_train_split:,} training pairs, {n_val_split:,} validation "
+         f"pairs and {n_test_split:,} test pairs. Subsets used: 50 training pairs for the parameter search, 50 validation "
+         f"pairs to check the choice, and {total} test pairs for all results ({n_normal} normal light, {n_low} low light; "
+         f"low light = mean gray level of the blurred image below {M.LOW_LIGHT}).")
+    para("Degradation of the test images (mean over images). The blur removes more than half of the sharpness while "
+         "brightness and contrast change only slightly: the main problem is blur, not exposure. Low-light plates have a "
+         "mean gray level near 50 and very low contrast.")
+    table(degradation)
+    picture(f"{R}/intensity_distribution.png", caption="Mean histograms of the blurred and sharp test images.")
+    picture(f"{R}/histograms.png", 6, caption="Blurred vs sharp images and their histograms.")
 
-doc.add_heading("4. Methodology", 1)
-doc.add_heading("4.1 Preprocessing", 2)
-para("Every image is read in colour and converted to grayscale with the ITU-R BT.601 luminance weights (OpenCV "
-     "COLOR_BGR2GRAY), the same conversion for the blurred input and its sharp reference:")
-math(GRAY_PNG)
-para("Images keep their original 350 x 150 size and uint8 format. If a reference ever had a different size it would "
-     "be resized to the blurred image so the metrics compare the same pixels. Pairs are kept by file name, so the "
-     "correspondence between degraded and reference images is never lost.")
-doc.add_heading("4.2 Experimental design", 2)
-for s in [
-    "All techniques are applied to the same blurred test images, one technique at a time, with the same fixed "
-    "parameters for every image.",
-    "Parameters: grid search on 50 training pairs; the setting with the highest mean SSIM is kept. The chosen "
-    "setting is then scored on 50 validation pairs and ranked among all settings of its grid.",
-    "The test pairs are used only once, for the final results. Seeds are fixed (split seed 0, subset seed 1), so "
-    "every run gives the same images and the same numbers.",
-    f"Case analysis: for every test image and technique, the SSIM change against the blurred input is called "
-    f"improved (> +{M.CASE_STEP}), limited (within {M.CASE_STEP}) or degraded (< -{M.CASE_STEP}).",
-]:
-    para(s, "List Bullet")
-p = params.rename(columns={"parameters": "chosen parameters"})
-table(p)
-first = (params["validation rank"].str.split().str[0] == "1").sum()
-para(f"{first} of {len(params)} chosen settings are also ranked first on the validation pairs, and validation SSIM "
-     f"is close to training SSIM, so the choices are not overfitted to the training images.")
-doc.add_heading("4.3 Evaluation metrics", 2)
-para("MSE, MAE, PSNR and SSIM compare each output with the sharp reference. Edge correlation is the correlation "
-     "between the Sobel gradient magnitudes of output and reference. Contrast (standard deviation), sharpness "
-     "(variance of the Laplacian) and noise (Immerkaer estimate) describe the output image itself.")
-for name, _ in METRIC_TEX[:4]:
-    math(metric_png[name])
+    doc.add_heading("4. Methodology", 1)
+    doc.add_heading("4.1 Preprocessing", 2)
+    para("Every image is read in colour and converted to grayscale with the ITU-R BT.601 luminance weights (OpenCV "
+         "COLOR_BGR2GRAY), the same conversion for the blurred input and its sharp reference:")
+    math(GRAY_PNG)
+    para("Images keep their original 350 x 150 size and uint8 format. If a reference ever had a different size it would "
+         "be resized to the blurred image so the metrics compare the same pixels. Pairs are kept by file name, so the "
+         "correspondence between degraded and reference images is never lost.")
+    doc.add_heading("4.2 Experimental design", 2)
+    for s in [
+        "All techniques are applied to the same blurred test images, one technique at a time, with the same fixed "
+        "parameters for every image.",
+        "Parameters: grid search on 50 training pairs; the setting with the highest mean SSIM is kept. The chosen "
+        "setting is then scored on 50 validation pairs and ranked among all settings of its grid.",
+        "The test pairs are used only once, for the final results. Seeds are fixed (split seed 0, subset seed 1), so "
+        "every run gives the same images and the same numbers.",
+        f"Case analysis: for every test image and technique, the SSIM change against the blurred input is called "
+        f"improved (> +{M.CASE_STEP}), limited (within {M.CASE_STEP}) or degraded (< -{M.CASE_STEP}).",
+    ]:
+        para(s, "List Bullet")
+    p = params.rename(columns={"parameters": "chosen parameters"})
+    table(p)
+    first = (params["validation rank"].str.split().str[0] == "1").sum()
+    para(f"{first} of {len(params)} chosen settings are also ranked first on the validation pairs, and validation SSIM "
+         f"is close to training SSIM, so the choices are not overfitted to the training images.")
+    doc.add_heading("4.3 Evaluation metrics", 2)
+    para("MSE, MAE, PSNR and SSIM compare each output with the sharp reference. Edge correlation is the correlation "
+         "between the Sobel gradient magnitudes of output and reference. Contrast (standard deviation), sharpness "
+         "(variance of the Laplacian) and noise (Immerkaer estimate) describe the output image itself.")
+    for name, _ in METRIC_TEX[:4]:
+        math(metric_png[name])
 
-doc.add_heading("5. Enhancement techniques and their mathematics", 1)
-for name, idea, _, how, _, _ in TECH:
-    doc.add_heading(name, 2)
-    para(idea)
-    math(tech_png[name])
-    para("Implementation: " + how)
+    doc.add_heading("5. Enhancement techniques and their mathematics", 1)
+    for name, idea, _, how, _, _ in TECH:
+        doc.add_heading(name, 2)
+        para(idea)
+        math(tech_png[name])
+        para("Implementation: " + how)
 
-doc.add_heading("6. Implementation", 1)
-para("Python 3 with OpenCV, NumPy, scikit-image, pandas and Matplotlib. methods.py holds the eight techniques, "
-     "main.py the split, tuning, evaluation and figures, ocr.py the OCR extension, report.py this report and the "
-     "slides, and gui.py an interactive demo where each technique and its parameters can be tried on any plate.")
+    doc.add_heading("6. Implementation", 1)
+    para("Python 3 with OpenCV, NumPy, scikit-image, pandas and Matplotlib. methods.py holds the eight techniques, "
+         "main.py the split, tuning, evaluation and figures, ocr.py the OCR extension, report.py this report, presentation.py "
+         "the slides, and gui.py an interactive demo where each technique and its parameters can be tried on any plate.")
 
-doc.add_heading("7. Experimental results", 1)
-doc.add_heading("7.1 Average over all test images", 2)
-para("Lower is better for MSE and MAE; higher is better for PSNR, SSIM and Edge.")
-table(summary, 8)
-doc.add_heading("7.2 By illumination", 2)
-table(by_light, 8)
-doc.add_heading("7.3 Improvement, limited improvement and degradation", 2)
-para("Share of the test images in each case, per technique (SSIM change against the blurred input).")
-table(cases)
-picture(f"{R}/cases.png", caption="Real cases from the test set: the largest SSIM improvement, a typical limited "
-        "change, and the largest degradation.")
-doc.add_heading("7.4 Visual comparison (10 examples)", 2)
-para("Under each image: SSIM against the sharp reference and the change against the blurred input "
-     "(green = improved, gray = limited, red = degraded).")
-picture(f"{R}/comparison.png", 6.5)
-table(examples[["example", "image", "light", "best technique", "SSIM gain", "case", "worst technique",
-                "worst gain"]], 8)
+    doc.add_heading("7. Experimental results", 1)
+    doc.add_heading("7.1 Average over all test images", 2)
+    para("Lower is better for MSE and MAE; higher is better for PSNR, SSIM and Edge.")
+    table(summary, 8)
+    doc.add_heading("7.2 By illumination", 2)
+    table(by_light, 8)
+    doc.add_heading("7.3 Improvement, limited improvement and degradation", 2)
+    para("Share of the test images in each case, per technique (SSIM change against the blurred input).")
+    table(cases)
+    picture(f"{R}/cases.png", caption="Real cases from the test set: the largest SSIM improvement, a typical limited "
+            "change, and the largest degradation.")
+    doc.add_heading("7.4 Visual comparison (10 examples)", 2)
+    para("Under each image: SSIM against the sharp reference and the change against the blurred input "
+         "(green = improved, gray = limited, red = degraded).")
+    picture(f"{R}/comparison.png", 6.5)
+    table(examples[["example", "image", "light", "best technique", "SSIM gain", "case", "worst technique",
+                    "worst gain"]], 8)
 
-if HAS_OCR:
-    doc.add_heading("8. Character recognition with OCR (extension)", 1)
-    para("Tool: EasyOCR (English recognition model). Each image is read as one text line with the characters "
-         "limited to the 34 used on Chinese plates (no I or O). The left 14% of the image (the Chinese province "
-         "character) is cropped away because the English model cannot read it. The crop and decoder were chosen on "
-         "the sharp references only, so they favour no technique.")
-    para(f"Ground truth: LPBlur ships no plate text, so the letters and digits of the first 100 test plates were "
-         f"typed in by reading their sharp references; 3 unreadable plates were left out, giving "
-         f"{int(ocr.plates.iloc[0])} plates (plate_labels.csv).")
-    math(metric_png["CER"])
-    para("S, D and I are the substitutions, deletions and insertions of the edit-distance alignment between the "
-         "OCR text and the true text, and N the number of true characters.")
-    table(ocr, 8)
-    table(ocr_light, 8)
-    picture(f"{R}/ocr_vs_metrics.png", caption="Left: character recognition rate per technique. Right: mean SSIM "
-            "against CRR.")
-    picture(f"{R}/ocr_examples.png", caption="OCR output (quoted) and CER on four test plates.")
-    doc.add_heading("Do PSNR/SSIM improvements mean better recognition?", 2)
-    table(ocr_analysis, 8)
-    para("No. Over the eight techniques the rank correlation between mean SSIM and CRR is negative, and per image "
-         "the SSIM gain is almost unrelated to the change in CER. Histogram equalization, which has one of the worst "
-         "SSIM values, gives the best OCR result, because OCR needs strong character/background contrast, while "
-         "SSIM and PSNR reward staying close to the reference gray levels. On these heavily blurred plates every "
-         "technique stays near the floor; only the sharp references are read reliably.")
+    if HAS_OCR:
+        doc.add_heading("8. Character recognition with OCR (extension)", 1)
+        para("Tool: EasyOCR (English recognition model). Each image is read as one text line with the characters "
+             "limited to the 34 used on Chinese plates (no I or O). The left 14% of the image (the Chinese province "
+             "character) is cropped away because the English model cannot read it. The crop and decoder were chosen on "
+             "the sharp references only, so they favour no technique.")
+        para(f"Ground truth: LPBlur ships no plate text, so the letters and digits of the first 100 test plates were "
+             f"typed in by reading their sharp references; 3 unreadable plates were left out, giving "
+             f"{int(ocr.plates.iloc[0])} plates (plate_labels.csv).")
+        math(metric_png["CER"])
+        para("S, D and I are the substitutions, deletions and insertions of the edit-distance alignment between the "
+             "OCR text and the true text, and N the number of true characters.")
+        table(ocr, 8)
+        table(ocr_light, 8)
+        picture(f"{R}/ocr_vs_metrics.png", caption="Left: character recognition rate per technique. Right: mean SSIM "
+                "against CRR.")
+        picture(f"{R}/ocr_examples.png", caption="OCR output (quoted) and CER on four test plates.")
+        doc.add_heading("Do PSNR/SSIM improvements mean better recognition?", 2)
+        table(ocr_analysis, 8)
+        para("No. Over the eight techniques the rank correlation between mean SSIM and CRR is negative, and per image "
+             "the SSIM gain is almost unrelated to the change in CER. Histogram equalization, which has one of the worst "
+             "SSIM values, gives the best OCR result, because OCR needs strong character/background contrast, while "
+             "SSIM and PSNR reward staying close to the reference gray levels. On these heavily blurred plates every "
+             "technique stays near the floor; only the sharp references are read reliably.")
 
-n = 9 if HAS_OCR else 8
-doc.add_heading(f"{n}. Discussion", 1)
-doc.add_heading("Answers to the four questions", 2)
-for q, a in answers():
-    p = para("", "List Bullet")
-    p.add_run(q + " ").bold = True
-    p.add_run(a)
-doc.add_heading("Effect of each technique (change against the blurred input)", 2)
-table(EFFECT, 8)
-for s in EFFECT_NOTES:
-    para(s, "List Bullet")
-doc.add_heading("Advantages and limitations", 2)
-table(pd.DataFrame([(n_, a, l) for n_, _, _, _, a, l in TECH], columns=["Technique", "Advantage", "Limitation"]))
+    n = 9 if HAS_OCR else 8
+    doc.add_heading(f"{n}. Discussion", 1)
+    doc.add_heading("Answers to the four questions", 2)
+    for q, a in answers():
+        p = para("", "List Bullet")
+        p.add_run(q + " ").bold = True
+        p.add_run(a)
+    doc.add_heading("Effect of each technique (change against the blurred input)", 2)
+    table(EFFECT, 8)
+    for s in EFFECT_NOTES:
+        para(s, "List Bullet")
+    doc.add_heading("Advantages and limitations", 2)
+    table(pd.DataFrame([(n_, a, l) for n_, _, _, _, a, l in TECH], columns=["Technique", "Advantage", "Limitation"]))
 
-doc.add_heading(f"{n + 1}. Conclusion", 1)
-for s in CONCLUSION:
-    para(s, "List Bullet")
-doc.add_heading("References", 1)
-for i, r in enumerate(REFERENCES, 1):
-    para(f"[{i}] {r}")
-doc.save("Report.docx")
-
-prs = Presentation()
-prs.slide_width, prs.slide_height = In(13.333), In(7.5)
-W = 13.333
+    doc.add_heading(f"{n + 1}. Conclusion", 1)
+    for s in CONCLUSION:
+        para(s, "List Bullet")
+    doc.add_heading("References", 1)
+    for i, r in enumerate(REFERENCES, 1):
+        para(f"[{i}] {r}")
+    doc.save("Report.docx")
+    print("Created Report.docx")
 
 
-def slide(title, lines=None, image=None, df=None, size=20, font=12, image_top=1.45, side_image=None):
-    s = prs.slides.add_slide(prs.slide_layouts[5])
-    s.shapes.title.text = title
-    s.shapes.title.left, s.shapes.title.top, s.shapes.title.width, s.shapes.title.height = (
-        In(0.5), In(0.3), In(W - 1), In(0.9))
-    s.shapes.title.text_frame.paragraphs[0].font.size = PPt(32)
-    top = 1.45
-    if lines:
-        width = 6.6 if side_image else W - 1.2
-        box = s.shapes.add_textbox(In(0.6), In(top), In(width), In(5.6)).text_frame
-        box.word_wrap = True
-        for i, line in enumerate(lines):
-            p = box.paragraphs[0] if i == 0 else box.add_paragraph()
-            p.text, p.font.size, p.space_after = "• " + line, PPt(size), PPt(6)
-    if side_image:
-        pic = s.shapes.add_picture(side_image, In(7.4), In(top), width=In(5.4))
-    if image:
-        pic = s.shapes.add_picture(image, In(0.4), In(image_top), width=In(W - 0.8))
-        room = In(7.5 - image_top - 0.2)
-        if pic.height > room:
-            ratio = room / pic.height
-            pic.width, pic.height = int(pic.width * ratio), int(pic.height * ratio)
-        pic.left = int((prs.slide_width - pic.width) / 2)
-    if df is not None:
-        t = s.shapes.add_table(len(df) + 1, len(df.columns), In(0.4), In(top), In(W - 0.8), In(0.3)).table
-        for r, row in enumerate([list(df.columns)] + df.values.tolist()):
-            for c, v in enumerate(row):
-                cell = t.cell(r, c)
-                cell.text = (f"{v:.2f}" if abs(v) >= 100 else f"{v:.3f}") if isinstance(v, float) else str(v)
-                cell.text_frame.paragraphs[0].font.size = PPt(font)
-    return s
-
-
-slide("License Plate Image Enhancement (LPBlur)",
-      ["Grayscale License Plate Image Enhancement for Improved Character Recognition", "Team members: "], size=24)
-slide("Problem", ["Blurred, dark, low-contrast plates are hard to read for people and for ALPR systems.",
-                  "Goal: enhance blurred grayscale plates with classical techniques and measure how close they get "
-                  "to the sharp plate.",
-                  "Questions: character visibility, low illumination, blur vs noise, edge preservation.",
-                  "Rules: grayscale, at least 4 techniques, sharp images only as ground truth, no tuning on test images."])
-slide("Dataset: LPBlur",
-      [f"{pairs_total:,} real pairs of blurred and sharp plates, 350 x 150, paired by file name.",
-       "Motion blur, normal and low light, rain; mostly Chinese blue plates.",
-       f"Split 70 / 10 / 20 %: {n_train_split:,} train, {n_val_split:,} validation, {n_test_split:,} test.",
-       f"Used: 50 train (tuning), 50 validation (check), {total} test ({n_normal} normal, {n_low} low light)."],
-      side_image=f"{R}/histograms.png", size=18)
-slide("Preprocessing and degradation", df=degradation, font=13)
-slide("Intensity distribution", image=f"{R}/intensity_distribution.png")
-slide("Method", ["Grayscale Y = 0.299R + 0.587G + 0.114B for blurred and sharp images; original size kept.",
-                 "Grid search on training pairs (highest mean SSIM), checked on validation pairs.",
-                 "Same images and same fixed parameters for every technique; test pairs used once.",
-                 "Metrics vs sharp reference: MSE, MAE, PSNR, SSIM, edge correlation; image itself: contrast, "
-                 "sharpness, noise.",
-                 "Extension: EasyOCR, CER and CRR on 97 hand-labelled test plates."], size=18)
-for chunk in (TECH[:4], TECH[4:]):
-    s = prs.slides.add_slide(prs.slide_layouts[5])
-    s.shapes.title.text = "Techniques and their mathematics"
-    s.shapes.title.text_frame.paragraphs[0].font.size = PPt(30)
-    for i, (name, idea, _, _, _, _) in enumerate(chunk):
-        y = 1.45 + i * 1.45
-        box = s.shapes.add_textbox(In(0.5), In(y), In(5.6), In(1.3)).text_frame
-        box.word_wrap = True
-        box.paragraphs[0].text = name
-        box.paragraphs[0].font.size, box.paragraphs[0].font.bold = PPt(17), True
-        p = box.add_paragraph()
-        p.text, p.font.size = idea.split(";")[0].split(". ")[0] + ".", PPt(12)
-        pic = s.shapes.add_picture(tech_png[name], In(6.4), In(y + 0.1), height=In(0.75))
-        if pic.width > In(6.5):
-            ratio = In(6.5) / pic.width
-            pic.width, pic.height = int(pic.width * ratio), int(pic.height * ratio)
-slide("Parameters: chosen on train, checked on validation", df=params, font=13)
-slide("Visual comparison (10 test plates)", image=f"{R}/comparison.png", image_top=1.2)
-slide("Improvement, limited improvement, degradation", df=cases, font=14)
-slide("Three real cases", image=f"{R}/cases.png")
-slide("Results on all test images", df=summary.round(4), font=12)
-slide("Results on low-light images", df=by_light[by_light.light == "Low light"].round(4), font=12)
-slide("Effect of each technique", df=EFFECT, font=12)
-if HAS_OCR:
-    slide("OCR extension (bonus)",
-          ["EasyOCR (English model), one text line, characters limited to plate letters and digits.",
-           "Province character cropped (left 14%); settings chosen on sharp references only.",
-           f"Ground truth typed in from {int(ocr.plates.iloc[0])} sharp test plates (plate_labels.csv).",
-           "CER = (S + D + I) / N, CRR = (N - S - D) / N."], side_image=f"{R}/ocr_examples.png", size=17)
-    slide("OCR results", df=ocr, font=13)
-    slide("Do PSNR and SSIM predict recognition?", image=f"{R}/ocr_vs_metrics.png")
-    slide("PSNR / SSIM vs OCR", df=ocr_analysis, font=13)
-slide("Answers", [f"{q} {a.split('. ')[0]}." for q, a in answers()], size=15)
-slide("Advantages and limitations",
-      df=pd.DataFrame([(n_, a, l) for n_, _, _, _, a, l in TECH], columns=["Technique", "Advantage", "Limitation"]),
-      font=13)
-slide("Conclusion", CONCLUSION, size=15)
-slide("References", [f"[{i}] {r}" for i, r in enumerate(REFERENCES, 1)], size=12)
-prs.save("Presentation.pptx")
-print("Created Report.docx and Presentation.pptx")
+if __name__ == "__main__":
+    write_report()

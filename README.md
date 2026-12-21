@@ -28,6 +28,7 @@ pip install easyocr          # اختياري: للـ OCR (البونص)، بي�
 python main.py --data data/LPBlur
 python ocr.py                # اختياري: OCR قبل وبعد التحسين
 python report.py
+python presentation.py
 ```
 
 **4. هيطلعلك:** `results/` (الجداول والصور)، و `Report.docx`، و `Presentation.pptx`.
@@ -43,7 +44,7 @@ python report.py
 
 لو الـ test فيه أقل من 500 صورة، البرنامج هيطبع WARNING (المشروع طالب 500 على الأقل).
 
-**5. بإيدك:** اكتب أسماء الفريق في `Report.docx` و `Presentation.pptx`.
+**5. بإيدك:** اكتب أسماء الفريق في `Report.docx`، وفي `TEAM` جوّه `presentation.py` (أو في أول شريحة في `Presentation.pptx`).
 
 **الـ OCR:** LPBlur مفيهاش نص اللوحات، فنص 97 لوحة من الـ test اتكتب بقراءة الصورة الـ sharp وهو في `plate_labels.csv` (الحروف والأرقام بس، من غير حرف المقاطعة الصيني).
 
@@ -55,8 +56,11 @@ python report.py
 | main.py | يقرا الصور، يختار الـ parameters من train ويتأكد منها على validation، يقيس على 500 صورة من test |
 | ocr.py | (بونص) يقرا اللوحات بـ EasyOCR قبل وبعد كل طريقة ويحسب CER و CRR |
 | plate_labels.csv | النص الصحيح لـ 97 لوحة من الـ test |
-| report.py | يعمل التقرير والعرض من النتايج |
+| report.py | يعمل التقرير `Report.docx` من النتايج |
+| presentation.py | يعمل العرض `Presentation.pptx` (25 شريحة: charts حقيقية، معادلات، مقارنة صور، speaker notes) |
 | gui.py | واجهة لتجربة الطرق على صورة واحدة |
+| build_exe.py + LicensePlateEnhancer.spec | يحوّلوا الواجهة لبرنامج `.exe` واحد |
+| assets/samples/ | 11 لوحة من الـ test (blur + sharp) بتتحط جوّه الـ exe |
 
 </div>
 
@@ -73,6 +77,18 @@ python gui.py
 الواجهة بستايل Quantro AI (navy / cream / gold) واللوجو في `assets/`. خطوط البراند (Sora و Hanken Grotesk و JetBrains Mono)
 لو حطيت ملفات الـ `.ttf` بتاعتها في فولدر `fonts/` هتشتغل لوحدها من غير تسطيب، ولو مش موجودة هيستخدم Segoe UI.
 فيها ثيم فاتح وغامق: زرار الشمس/القمر في الهيدر (أو Ctrl+T) بيبدّل بينهم بأنيميشن دائري، وتقدر تفتحها فاتحة من الأول بـ `python gui.py --light`.
+
+## الواجهة كبرنامج exe (من غير بايثون)
+
+```
+pip install pyinstaller
+python build_exe.py
+```
+
+هيطلع `dist/LicensePlateEnhancer.exe` (حوالي 127 MB، ملف واحد). افتحه بدبل كليك على أي ويندوز من غير بايثون ولا مكتبات.
+جوّاه اللوجو والخطوط والـ parameters اللي اتختارت و 11 لوحة نموذجية، فبيفتح على لوحة على طول.
+لو حطيت فولدر `data/LPBlur` جنب الـ exe هيفتح منه بدل العينات. أول فتحة بتاخد كام ثانية لأنه بيفك نفسه في فولدر مؤقت.
+الـ exe مش في الريبو (أكبر من حد GitHub للملف الواحد 100 MB)، فابنيه بالأمر اللي فوق.
 
 ## صور من الواجهة
 

@@ -93,9 +93,9 @@ footer a{color:var(--cream)}
  <span class="eyebrow">مشروع تحسين صور اللوحات الرمادية · LPBlur</span>
  <h1>شرح الكود ملفاً ملفاً، وكتلةً كتلة، وسطراً بسطر</h1>
  <p>هذه الصفحة تشرح كل سطر في كود المشروع بالعربية. كل ملف مقسّم إلى كتل منطقية (استيرادات، ثوابت، دوال، أجزاء من دالة طويلة). لكل كتلة شرح عام لفكرتها وسبب كتابتها بهذا الشكل، ثم صفوف: الكود الحقيقي من الملف على جهة، وشرح كل سطر أو مجموعة أسطر متقاربة على الجهة الأخرى.</p>
- <div class="stats"><div><b>6</b><span>ملفات</span></div><div><b>{{total_lines}}</b><span>سطر كود</span></div><div><b>{{total_notes}}</b><span>شرح سطر</span></div></div>
+ <div class="stats"><div><b>{{n_files}}</b><span>ملفات</span></div><div><b>{{total_lines}}</b><span>سطر كود</span></div><div><b>{{total_notes}}</b><span>شرح سطر</span></div></div>
  <div class="cards">{{cards}}</div>
- <p class="how">الترتيب المقترح للقراءة: <code dir="ltr">methods.py</code> أولاً لأنه أبسطها وفيه الرياضيات، ثم <code dir="ltr">main.py</code> الذي يستعمله، ثم <code dir="ltr">ocr.py</code> (الإضافة الاختيارية)، ثم <code dir="ltr">report.py</code>، ثم الواجهة <code dir="ltr">gui.py</code> وهي الأطول. الأسطر الفارغة لا تُعرض، لذلك قد تقفز أرقام الأسطر.</p>
+ <p class="how">الترتيب المقترح للقراءة: <code dir="ltr">methods.py</code> أولاً لأنه أبسطها وفيه الرياضيات، ثم <code dir="ltr">main.py</code> الذي يستعمله، ثم <code dir="ltr">ocr.py</code> (الإضافة الاختيارية)، ثم <code dir="ltr">report.py</code> و <code dir="ltr">presentation.py</code> اللذين يبنيان التقرير والعرض، ثم الواجهة <code dir="ltr">gui.py</code> وهي الأطول، وأخيرًا <code dir="ltr">build_exe.py</code> وملف الوصفة اللذين يحوّلانها إلى برنامج <code dir="ltr">.exe</code>. الأسطر الفارغة لا تُعرض، لذلك قد تقفز أرقام الأسطر.</p>
 </div></section>
 
 <main class="wrap">

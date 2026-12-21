@@ -13,9 +13,12 @@ import numpy as np
 import methods as m
 from main import LOW_LIGHT, evaluate, read_gray
 
-HERE = Path(__file__).parent
+FROZEN = getattr(sys, "frozen", False)
+HERE = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+APP_DIR = Path(sys.executable).parent if FROZEN else HERE
 IMAGE_TYPES = (".jpg", ".jpeg", ".png", ".bmp")
-START_FOLDER = HERE / "data" / "LPBlur" / "blur"
+START_FOLDER = next((p for p in (APP_DIR / "data" / "LPBlur" / "blur", HERE / "assets" / "samples" / "blur")
+                     if p.is_dir()), None)
 LOGO = HERE / "assets" / "quantro-logo-cream.png"
 FONT_DIR = HERE / "fonts"
 
@@ -179,7 +182,7 @@ def start_image(argv):
     files = [a for a in argv[1:] if not a.startswith("--")]
     if files and Path(files[0]).is_file():
         return Path(files[0])
-    if START_FOLDER.is_dir():
+    if START_FOLDER:
         return next((p for p in sorted(START_FOLDER.iterdir()) if p.suffix.lower() in IMAGE_TYPES), None)
     return None
 
