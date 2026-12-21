@@ -1,5 +1,5 @@
 # Grayscale License Plate Enhancement (LPBlur)
-# Run:  python main.py --data data/LPBlur                       (one folder, split automatically)
+# Run:  python main.py --data data/LPBlur        (one folder, split 70% train / 10% validation / 20% test)
 #   or: python main.py --train path/to/train --test path/to/test  (folders already split)
 # Each folder must contain two subfolders: blur/ and sharp/ (same file names)
 # plate_info.txt (image name, plate text) next to the folders is optional, used for readability
@@ -21,6 +21,7 @@ import methods as m
 OUT = "results"
 LOW_LIGHT = 80     # mean gray level below this = low light image
 MIN_IMAGES = 500   # the project asks for at least 500 images
+CASE_STEP = 0.01   # SSIM change vs the blurred input: > +0.01 improved, < -0.01 degraded, else limited
 
 # name: (function, values to try on the TRAINING images)
 TECHNIQUES = {
@@ -35,7 +36,7 @@ TECHNIQUES = {
     "Wiener": (m.wiener_filter, {"length": [5, 9, 13], "angle": [0, 30, 60, 90, 120, 150],
                                  "k": [0.01, 0.05, 0.1, 0.2]}),
 }
-METRICS = ["MSE", "MAE", "PSNR", "SSIM", "Edge", "Sharpness", "Noise"]
+METRICS = ["MSE", "MAE", "PSNR", "SSIM", "Edge", "Contrast", "Sharpness", "Noise"]
 
 
 def read_gray(path):
@@ -76,11 +77,20 @@ def pair_names(folder):
     return names
 
 
-def split_names(folder, test_fraction=0.2):
-    # fixed split of one folder: the training part (tuning) and the test part never overlap
+def split_names(folder, test_fraction=0.2, val_fraction=0.1):
+    # fixed split of one folder into three parts that never overlap:
+    #   train (choose parameters), validation (check the choice), test (final results only)
     names = pair_names(folder)
     random.Random(0).shuffle(names)
-    cut = int(len(names) * test_fraction)
+    n_test, n_val = int(len(names) * test_fraction), int(len(names) * val_fraction)
+    return names[n_test + n_val:], names[n_test:n_test + n_val], names[:n_test]
+
+
+def split_train(folder, val_fraction=0.125):
+    # --train/--test given: keep a validation part aside from the training folder
+    names = pair_names(folder)
+    random.Random(0).shuffle(names)
+    cut = int(len(names) * val_fraction)
     return names[cut:], names[:cut]
 
 
@@ -125,26 +135,83 @@ def evaluate(img, ref):
     a, b = edges(img).ravel(), edges(ref).ravel()
     edge = np.corrcoef(a, b)[0, 1] if a.std() > 0 and b.std() > 0 else 0.0
     return {"MSE": mse, "MAE": np.mean(np.abs(diff)), "PSNR": psnr, "SSIM": ssim, "Edge": edge,
-            "Sharpness": sharpness(img), "Noise": noise_sigma(img)}
+            "Contrast": img.std(), "Sharpness": sharpness(img), "Noise": noise_sigma(img)}
 
 
 def light_of(img):
     return "Low light" if img.mean() < LOW_LIGHT else "Normal light"
 
 
-def tune(pairs):
-    best_params = {}
+def mean_ssim(func, params, pairs):
+    return np.mean([structural_similarity(s, func(b, **params), data_range=255) for _, b, s in pairs])
+
+
+def tune(train, val):
+    # grid search: every combination is scored on the TRAINING pairs (mean SSIM), the best is kept.
+    # The VALIDATION pairs then check the choice: its score there and its rank among all
+    # combinations. A choice that is also near the top on validation is not overfitted.
+    best_params, rows = {}, []
     for name, (func, grid) in TECHNIQUES.items():
-        best_score, best = -1, {}
-        for values in itertools.product(*grid.values()):
-            params = dict(zip(grid.keys(), values))
-            score = np.mean([structural_similarity(s, func(b, **params), data_range=255)
-                             for _, b, s in pairs])
-            if score > best_score:
-                best_score, best = score, params
-        best_params[name] = best
-        print(f"  {name:20s} {best}")
-    return best_params
+        options = [dict(zip(grid.keys(), v)) for v in itertools.product(*grid.values())]
+        train_scores = [mean_ssim(func, o, train) for o in options]
+        val_scores = [mean_ssim(func, o, val) for o in options]
+        i = int(np.argmax(train_scores))
+        rank = 1 + sum(v > val_scores[i] for v in val_scores)
+        best_params[name] = options[i]
+        rows.append({"method": name,
+                     "parameters": ", ".join(f"{a}={b}" for a, b in options[i].items()) or "none",
+                     "settings tried": len(options), "train SSIM": round(train_scores[i], 4),
+                     "validation SSIM": round(val_scores[i], 4),
+                     "validation rank": f"{rank} of {len(options)}"})
+        print(f"  {name:20s} {options[i]}  train {train_scores[i]:.4f}  validation {val_scores[i]:.4f}"
+              f"  (rank {rank} of {len(options)})")
+    return best_params, pd.DataFrame(rows)
+
+
+def case_of(gain):
+    if gain > CASE_STEP:
+        return "improved"
+    return "degraded" if gain < -CASE_STEP else "limited"
+
+
+def case_analysis(data):
+    # every test image and technique: did SSIM go up, stay about the same, or go down?
+    base = data[data.method == "Blurred input"].set_index("image")["SSIM"]
+    d = data[data.method != "Blurred input"].copy()
+    d["SSIM gain"] = d.SSIM - d.image.map(base)
+    d["case"] = d["SSIM gain"].map(case_of)
+    table = (pd.crosstab(d.method, d.case, normalize="index") * 100).reindex(
+        columns=["improved", "limited", "degraded"], fill_value=0).round(1)
+    table = table.reindex([m for m in TECHNIQUES]).reset_index()
+    table.columns = ["method", "improved %", "limited %", "degraded %"]
+    table["mean SSIM gain"] = table.method.map(d.groupby("method")["SSIM gain"].mean()).round(4)
+    table.to_csv(f"{OUT}/cases.csv", index=False)
+    return d
+
+
+def case_figure(gains, test, params):
+    # three real cases: the biggest improvement, a typical limited change, and the worst degradation
+    lookup = {n: (b, s) for n, b, s in test}
+    picks = [("Significant improvement", gains.loc[gains["SSIM gain"].idxmax()]),
+             ("Limited improvement", gains[gains.method == "Gaussian"].sort_values("SSIM gain").iloc[
+                 len(gains[gains.method == "Gaussian"]) // 2]),
+             ("Degradation", gains.loc[gains["SSIM gain"].idxmin()])]
+    fig, axes = plt.subplots(3, 3, figsize=(10, 4.4))
+    for r, (label, row) in enumerate(picks):
+        blur, sharp = lookup[row.image]
+        out = TECHNIQUES[row.method][0](blur, **params[row.method])
+        before = structural_similarity(sharp, blur, data_range=255)
+        for c, (img, title) in enumerate([(blur, f"blurred  SSIM {before:.3f}"),
+                                          (out, f"{row.method}  SSIM {row.SSIM:.3f} ({row['SSIM gain']:+.3f})"),
+                                          (sharp, "sharp reference")]):
+            axes[r, c].imshow(img, cmap="gray", vmin=0, vmax=255)
+            axes[r, c].set_title(title, fontsize=8)
+            axes[r, c].axis("off")
+        axes[r, 0].text(-0.05, 0.5, label.replace(" ", "\n"), transform=axes[r, 0].transAxes,
+                        ha="right", va="center", fontsize=8, fontweight="bold")
+    plt.tight_layout()
+    plt.savefig(f"{OUT}/cases.png", dpi=150)
+    plt.close()
 
 
 def apply_all(img, params):
@@ -188,8 +255,9 @@ def degradation_analysis(pairs):
     return table
 
 
-def save_figures(pairs, params, plates):
+def save_figures(pairs, params, plates, gains):
     examples = pairs[:10]
+    colors = {"improved": "tab:green", "limited": "dimgray", "degraded": "tab:red"}
     # 1) comparison of 10 examples: blurred, all methods, sharp
     rows = []
     for name, blur, sharp in examples:
@@ -205,17 +273,35 @@ def save_figures(pairs, params, plates):
     fig, axes = plt.subplots(len(rows), len(titles), squeeze=False,
                              figsize=(2.2 * len(titles), 1.3 * len(rows)))
     for r, images in enumerate(rows):
+        name, sharp = examples[r][0], examples[r][2]
         for c, title in enumerate(titles):
             axes[r, c].imshow(images[title], cmap="gray", vmin=0, vmax=255)
-            axes[r, c].axis("off")
+            axes[r, c].set_xticks([])
+            axes[r, c].set_yticks([])
+            for side in axes[r, c].spines.values():
+                side.set_visible(False)
             if r == 0:
                 axes[r, c].set_title(title, fontsize=9)
+            if title == "Blurred input":   # SSIM under each image; colour = case vs the blurred input
+                axes[r, c].set_xlabel(f"{structural_similarity(sharp, images[title], data_range=255):.3f}",
+                                      fontsize=7, labelpad=1)
+            elif title != "Sharp reference":
+                g = gains[(gains.image == name) & (gains.method == title)].iloc[0]
+                axes[r, c].set_xlabel(f"{g.SSIM:.3f} ({g['SSIM gain']:+.3f})", fontsize=7, labelpad=1,
+                                      color=colors[g.case])
     plt.tight_layout()
     plt.savefig(f"{OUT}/comparison.png", dpi=150)
     plt.close()
-    pd.DataFrame([{"example": i + 1, "image": n, "light": light_of(b),
-                   "plate text": plates.get(n, plates.get(os.path.splitext(n)[0], ""))}
-                  for i, (n, b, _) in enumerate(examples)]).to_csv(
+    rows = []
+    for i, (n, b, _) in enumerate(examples):
+        g = gains[gains.image == n].set_index("method")
+        top = g["SSIM gain"].idxmax()
+        rows.append({"example": i + 1, "image": n, "light": light_of(b),
+                     "plate text": plates.get(n, plates.get(os.path.splitext(n)[0], "")),
+                     "best technique": top, "SSIM gain": round(g.loc[top, "SSIM gain"], 4),
+                     "case": g.loc[top, "case"], "worst technique": g["SSIM gain"].idxmin(),
+                     "worst gain": round(g["SSIM gain"].min(), 4)})
+    pd.DataFrame(rows).to_csv(
         f"{OUT}/examples.csv", index=False, encoding="utf-8-sig")
 
     # 2) blurred vs sharp: images + histograms
@@ -234,26 +320,31 @@ def save_figures(pairs, params, plates):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--data", help="one folder with blur/ and sharp/, split 80%% train / 20%% test")
+    parser.add_argument("--data", help="one folder with blur/ and sharp/, split 70/10/20 train/validation/test")
     parser.add_argument("--train", help="used only to choose parameters")
     parser.add_argument("--test", help="used only for evaluation")
     parser.add_argument("--num", type=int, default=500, help="number of test images (at least 500)")
     parser.add_argument("--tune-num", type=int, default=50, help="number of training images")
+    parser.add_argument("--val-num", type=int, default=50, help="number of validation images")
     args = parser.parse_args()
     if args.data:
-        train_names, test_names = split_names(args.data)
+        train_names, val_names, test_names = split_names(args.data)
         train_dir = test_dir = args.data
-        print(f"Split {args.data}: {len(train_names)} training pairs, {len(test_names)} test pairs")
+        print(f"Split {args.data}: {len(train_names)} training, {len(val_names)} validation, "
+              f"{len(test_names)} test pairs")
     elif args.train and args.test:
         if os.path.abspath(args.train) == os.path.abspath(args.test):
             raise SystemExit("--train and --test must be different folders")
-        train_dir, test_dir, train_names, test_names = args.train, args.test, None, None
+        train_dir, test_dir, test_names = args.train, args.test, None
+        train_names, val_names = split_train(args.train)
     else:
         raise SystemExit("Give --data, or both --train and --test")
     os.makedirs(OUT, exist_ok=True)
 
-    print("Choosing parameters on training images...")
-    params = tune(load_pairs(train_dir, args.tune_num, train_names))
+    print("Choosing parameters on training images, checking them on validation images...")
+    params, param_table = tune(load_pairs(train_dir, args.tune_num, train_names),
+                               load_pairs(train_dir, args.val_num, val_names))
+    param_table.to_csv(f"{OUT}/parameters.csv", index=False)
 
     print("Evaluating on test images...")
     test = load_pairs(test_dir, args.num, test_names)
@@ -271,13 +362,13 @@ def main():
     summary = data.groupby("method", sort=False)[METRICS].mean().round(4)
     summary.to_csv(f"{OUT}/summary.csv")
     data.groupby(["light", "method"], sort=False)[METRICS].mean().round(4).to_csv(f"{OUT}/by_light.csv")
-    pd.DataFrame([{"method": k, "parameters": ", ".join(f"{a}={b}" for a, b in v.items()) or "none"}
-                  for k, v in params.items()]).to_csv(f"{OUT}/parameters.csv", index=False)
     counts = data.drop_duplicates("image").light.value_counts()
     pd.DataFrame({"light": counts.index, "images": counts.values}).to_csv(f"{OUT}/counts.csv", index=False)
 
     print(degradation_analysis(test).to_string(index=False))
-    save_figures(test, params, read_plate_info(test_dir))
+    gains = case_analysis(data)
+    case_figure(gains, test, params)
+    save_figures(test, params, read_plate_info(test_dir), gains)
     print(summary)
     print("Done. Now run: python report.py")
 

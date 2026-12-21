@@ -1,11 +1,11 @@
-﻿example,image,light,plate text
-1,grab281.jpg,Normal light,
-2,grab1529.jpg,Low light,
-3,grab4954.jpg,Normal light,
-4,grab2508.jpg,Normal light,
-5,grab9728.jpg,Low light,
-6,grab8862.jpg,Normal light,
-7,grab9239.jpg,Normal light,
-8,grab7559.jpg,Normal light,
-9,grab4213.jpg,Normal light,
-10,grab2080.jpg,Normal light,
+﻿example,image,light,plate text,best technique,SSIM gain,case,worst technique,worst gain
+1,grab281.jpg,Normal light,,Gamma,0.0066,limited,Hist. Equalization,-0.0988
+2,grab1529.jpg,Low light,,Gamma,0.0077,limited,Retinex,-0.0896
+3,grab4954.jpg,Normal light,,Gamma,0.0075,limited,Retinex,-0.1859
+4,grab2508.jpg,Normal light,,CLAHE,0.0025,limited,Retinex,-0.1247
+5,grab9728.jpg,Low light,,Median,0.0037,limited,Retinex,-0.842
+6,grab8862.jpg,Normal light,,Median,0.0027,limited,Retinex,-0.1699
+7,grab9239.jpg,Normal light,,Gaussian,0.0047,limited,Hist. Equalization,-0.1993
+8,grab7559.jpg,Normal light,,Gaussian,0.0034,limited,Hist. Equalization,-0.0632
+9,grab4213.jpg,Normal light,,CLAHE,0.0147,improved,Retinex,-0.1458
+10,grab2080.jpg,Normal light,,Gamma,0.0099,limited,Retinex,-0.1352

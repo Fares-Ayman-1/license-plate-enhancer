@@ -1,0 +1,21 @@
+light,method,plates,CER %,CRR %
+Normal light,Blurred input,56.0,95.61,4.68
+Normal light,Hist. Equalization,56.0,90.06,10.23
+Normal light,CLAHE,56.0,92.98,7.31
+Normal light,Gamma,56.0,95.61,5.26
+Normal light,Retinex,56.0,95.32,4.68
+Normal light,Gaussian,56.0,94.74,6.73
+Normal light,Median,56.0,95.61,4.97
+Normal light,Unsharp,56.0,95.03,5.56
+Normal light,Wiener,56.0,95.03,5.85
+Normal light,Sharp reference,56.0,22.22,80.12
+Low light,Blurred input,41.0,95.62,4.38
+Low light,Hist. Equalization,41.0,93.63,7.17
+Low light,CLAHE,41.0,94.42,6.37
+Low light,Gamma,41.0,95.22,5.58
+Low light,Retinex,41.0,94.42,5.98
+Low light,Gaussian,41.0,96.41,3.98
+Low light,Median,41.0,96.41,4.78
+Low light,Unsharp,41.0,95.62,4.38
+Low light,Wiener,41.0,96.02,5.18
+Low light,Sharp reference,41.0,29.48,72.51

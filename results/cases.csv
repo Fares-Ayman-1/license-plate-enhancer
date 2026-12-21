@@ -1,0 +1,9 @@
+method,improved %,limited %,degraded %,mean SSIM gain
+Hist. Equalization,0.6,0.8,98.6,-0.2533
+CLAHE,7.4,26.4,66.2,-0.0287
+Gamma,5.2,73.8,21.0,-0.0032
+Retinex,0.4,1.4,98.2,-0.2731
+Gaussian,0.8,99.2,0.0,0.003
+Median,0.2,99.8,0.0,0.0028
+Unsharp,0.0,100.0,0.0,-0.0035
+Wiener,0.0,71.6,28.4,-0.0087

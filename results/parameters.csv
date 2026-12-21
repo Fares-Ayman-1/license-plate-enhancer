@@ -1,9 +1,9 @@
-method,parameters
-Hist. Equalization,none
-CLAHE,"clip=1.0, grid=8"
-Gamma,gamma=0.9
-Retinex,sigma=60
-Gaussian,size=5
-Median,size=5
-Unsharp,"amount=0.5, sigma=1.0"
-Wiener,"length=5, angle=0, k=0.1"
+method,parameters,settings tried,train SSIM,validation SSIM,validation rank
+Hist. Equalization,none,1,0.389,0.3992,1 of 1
+CLAHE,"clip=1.0, grid=8",6,0.6523,0.6697,1 of 6
+Gamma,gamma=0.9,8,0.6841,0.6969,1 of 8
+Retinex,sigma=60,3,0.3724,0.388,1 of 3
+Gaussian,size=5,2,0.6905,0.7045,1 of 2
+Median,size=5,2,0.6904,0.7045,1 of 2
+Unsharp,"amount=0.5, sigma=1.0",6,0.6832,0.6977,1 of 6
+Wiener,"length=5, angle=0, k=0.1",72,0.6784,0.6928,1 of 72

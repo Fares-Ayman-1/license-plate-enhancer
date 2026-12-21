@@ -13,18 +13,20 @@ data/LPBlur/
   blur/    sharp/        (10,408 زوج، نفس اسم الصورة في الفولدرين)
 ```
 
-البرنامج بيقسم الصور لوحده: 80% train (لاختيار الـ parameters بس) و 20% test (للقياس بس)، ومفيش صورة في الاتنين.
+البرنامج بيقسم الصور لوحده: 70% train (لاختيار الـ parameters)، و 10% validation (للتأكد إن الاختيار مش overfitting)، و 20% test (للنتايج النهائية بس)، ومفيش صورة في أكتر من جزء.
 
 **2. سطّب المكتبات:**
 
 ```
 pip install -r requirements.txt
+pip install easyocr          # اختياري: للـ OCR (البونص)، بينزّل موديلات حوالي 100 MB أول مرة
 ```
 
 **3. شغّل:**
 
 ```
 python main.py --data data/LPBlur
+python ocr.py                # اختياري: OCR قبل وبعد التحسين
 python report.py
 ```
 
@@ -34,18 +36,25 @@ python report.py
 - `summary.csv` و `by_light.csv`: MSE, MAE, PSNR, SSIM, Edge + Sharpness و Noise لكل طريقة
 - `degradation.csv` و `intensity_distribution.png`: تحليل الـ blur والإضاءة على كل صور الـ test
 - `comparison.png` و `examples/`: مقارنة 10 لوحات (كل صورة بحجمها الكامل جوّه examples)
-- `examples.csv`: الـ 10 لوحات ونص كل لوحة (لو `plate_info.txt` موجود)
+- `examples.csv`: الـ 10 لوحات، وأحسن وأسوأ طريقة لكل لوحة
+- `parameters.csv`: الـ parameters اللي اتختارت، ودرجتها على الـ train والـ validation وترتيبها
+- `cases.csv` و `cases.png`: نسبة الصور اللي اتحسّنت / تحسّنها محدود / باظت لكل طريقة (تغيّر الـ SSIM أكتر من ±0.01)
+- `ocr_summary.csv` و `ocr_analysis.csv` و `ocr_*.png`: نتايج الـ OCR (CER و CRR)، وهل الـ PSNR/SSIM بيمشوا مع القراءة
 
 لو الـ test فيه أقل من 500 صورة، البرنامج هيطبع WARNING (المشروع طالب 500 على الأقل).
 
-**5. بإيدك:** اكتب أسماء الفريق، واملأ جدول قراءة الحروف (Character readability)، وراجع الـ Discussion على الصور.
+**5. بإيدك:** اكتب أسماء الفريق في `Report.docx` و `Presentation.pptx`.
+
+**الـ OCR:** LPBlur مفيهاش نص اللوحات، فنص 97 لوحة من الـ test اتكتب بقراءة الصورة الـ sharp وهو في `plate_labels.csv` (الحروف والأرقام بس، من غير حرف المقاطعة الصيني).
 
 # الملفات
 
 | الملف | بيعمل إيه |
 |---|---|
 | methods.py | الطرق نفسها (8 طرق: HE, CLAHE, Gamma, Retinex, Gaussian, Median, Unsharp, Wiener) |
-| main.py | يقرا الصور، يختار الـ parameters من train، يقيس على 500 صورة من test |
+| main.py | يقرا الصور، يختار الـ parameters من train ويتأكد منها على validation، يقيس على 500 صورة من test |
+| ocr.py | (بونص) يقرا اللوحات بـ EasyOCR قبل وبعد كل طريقة ويحسب CER و CRR |
+| plate_labels.csv | النص الصحيح لـ 97 لوحة من الـ test |
 | report.py | يعمل التقرير والعرض من النتايج |
 | gui.py | واجهة لتجربة الطرق على صورة واحدة |
 

@@ -1,0 +1,10 @@
+measure,value
+Spearman: mean SSIM vs CRR over the 8 techniques,-0.389
+Spearman: mean PSNR vs CRR over the 8 techniques,-0.464
+"Spearman: SSIM gain vs CER change, per image",0.103
+"Spearman: PSNR gain vs CER change, per image",0.106
+Image-technique pairs where SSIM rose,31.057
+  ... and OCR got better (CER fell) %,6.224
+  ... and OCR got worse (CER rose) %,6.224
+Image-technique pairs where SSIM fell,68.943
+  ... but OCR got better (CER fell) %,15.514
