@@ -13,6 +13,7 @@ ROOT = HERE.parent.parent
 FILES = [
     ("methods.py", ["methods.json"], "التقنيات الثماني لتحسين الصورة"),
     ("main.py", ["main.json"], "خط التجربة: القراءة والتقسيم والضبط والتقييم والنتائج"),
+    ("ocr.py", ["ocr.json"], "الإضافة الاختيارية: قراءة اللوحات بـ OCR قبل التحسين وبعده"),
     ("report.py", ["report.json"], "بناء التقرير Word والعرض PowerPoint من النتائج"),
     ("gui.py", ["gui_1.json", "gui_2.json", "gui_3.json"], "الواجهة الرسومية بتصميم Quantro والثيمين"),
     ("docs/explainer/build.py", ["explainer_build.json"], "بناء صفحة الشرح التفاعلية من القالب"),

@@ -137,7 +137,7 @@ th{font-weight:600;color:var(--mut);font-size:14px}
 .answers .card p{font-size:16px}
 .big{font:600 34px/1.1 var(--head);letter-spacing:-.02em;color:var(--acc);display:block;margin:4px 0 8px}
 .mark{background:var(--tint);border-radius:4px;padding:0 4px}
-.files{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.files{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .files .card{padding:16px 18px}
 .files h3{font:500 16px var(--mono);letter-spacing:0;margin-bottom:6px}
 .files ul{margin:0;padding-left:18px;font-size:15px;color:var(--mut)}
@@ -156,7 +156,7 @@ footer a{color:var(--cream)}
 <body>
 <header class="top"><div class="wrap">
  <a class="brand" href="#lab"><svg width="16" height="16" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-10 2.2-2.2 10 0 2.2 2.2 0 10-2.2 2.2-10 0-2.2-2.2Z" fill="#D3AE6C"/></svg>Plate Enhancer <b>explained</b></a>
- <nav class="links" aria-label="Sections"><a href="#lab">Lab</a><a href="#problem">Problem</a><a href="#pipeline">Pipeline</a><a href="#techniques">Techniques</a><a href="#metrics">Metrics</a><a href="#results">Results</a><a href="#answers">Answers</a><a href="#code">Code</a></nav>
+ <nav class="links" aria-label="Sections"><a href="#lab">Lab</a><a href="#problem">Problem</a><a href="#pipeline">Pipeline</a><a href="#techniques">Techniques</a><a href="#metrics">Metrics</a><a href="#results">Results</a><a href="#ocr">OCR</a><a href="#answers">Answers</a><a href="#code">Code</a></nav>
 </div></header>
 
 <section class="hero band" id="lab"><div class="wrap">
@@ -236,7 +236,7 @@ footer a{color:var(--cream)}
 <section class="band alt" id="pipeline"><div class="wrap">
  <h2>Parameters are chosen on training plates and scored on plates they never saw</h2>
  <figure class="diagram scroll">
-  <svg viewBox="0 0 1000 330" role="img" aria-label="Pipeline: LPBlur pairs are read as grayscale and split 80/20 with a fixed seed. Training plates choose each technique's parameters by grid search on mean SSIM; test plates are enhanced with those parameters and scored against their sharp references, then written to tables, figures, the report and the slides." style="min-width:760px">
+  <svg viewBox="0 0 1000 330" role="img" aria-label="Pipeline: LPBlur pairs are read as grayscale and split 70/10/20 with a fixed seed. Training plates choose each technique's parameters by grid search on mean SSIM and validation plates check the choice; test plates are enhanced with those parameters and scored against their sharp references, then written to tables, figures, the report and the slides." style="min-width:760px">
    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="currentColor"/></marker></defs>
    <g font-family="Hanken Grotesk, Segoe UI, sans-serif" font-size="13" fill="currentColor">
     <rect x="10" y="125" width="150" height="80" rx="14" fill="none" stroke="currentColor" opacity=".9"/>
@@ -246,22 +246,22 @@ footer a{color:var(--cream)}
     <text x="280" y="155" text-anchor="middle" font-weight="600">read_gray()</text><text x="280" y="174" text-anchor="middle">Y = 0.299R + …</text><text x="280" y="192" text-anchor="middle" opacity=".75">350 × 150 uint8</text>
     <line x1="355" y1="165" x2="395" y2="165" stroke="currentColor" marker-end="url(#ar)"/>
     <rect x="400" y="125" width="140" height="80" rx="14" fill="none" stroke="currentColor"/>
-    <text x="470" y="155" text-anchor="middle" font-weight="600">split_names()</text><text x="470" y="174" text-anchor="middle">shuffle, seed 0</text><text x="470" y="192" text-anchor="middle" opacity=".75">80 % / 20 %</text>
+    <text x="470" y="155" text-anchor="middle" font-weight="600">split_names()</text><text x="470" y="174" text-anchor="middle">shuffle, seed 0</text><text x="470" y="192" text-anchor="middle" opacity=".75">70 / 10 / 20 %</text>
     <path d="M540 150 C570 150 570 62 600 62" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
     <path d="M540 180 C570 180 570 268 600 268" fill="none" stroke="currentColor" marker-end="url(#ar)"/>
-    <text x="470" y="113" text-anchor="middle" opacity=".8">8,327 train ↗</text><text x="470" y="226" text-anchor="middle" opacity=".8">2,081 test ↘</text>
+    <text x="470" y="113" text-anchor="middle" opacity=".8">7,287 train + 1,040 val ↗</text><text x="470" y="226" text-anchor="middle" opacity=".8">2,081 test ↘</text>
     <rect x="605" y="22" width="175" height="80" rx="14" fill="none" stroke="currentColor"/>
-    <text x="692" y="50" text-anchor="middle" font-weight="600">tune()</text><text x="692" y="69" text-anchor="middle">50 plates, grid search</text><text x="692" y="87" text-anchor="middle" opacity=".75">keep max mean SSIM</text>
+    <text x="692" y="50" text-anchor="middle" font-weight="600">tune()</text><text x="692" y="69" text-anchor="middle">grid search, 50 train</text><text x="692" y="87" text-anchor="middle" opacity=".75">checked on 50 validation</text>
     <rect x="605" y="228" width="175" height="80" rx="14" fill="none" stroke="currentColor"/>
     <text x="692" y="256" text-anchor="middle" font-weight="600">apply_all() + evaluate()</text><text x="692" y="275" text-anchor="middle">500 plates, seed 1</text><text x="692" y="293" text-anchor="middle" opacity=".75">vs sharp reference</text>
     <line x1="692" y1="102" x2="692" y2="224" stroke="#D3AE6C" stroke-width="2.5" marker-end="url(#ar)" color="#D3AE6C"/>
     <rect x="700" y="146" width="112" height="38" rx="8" style="fill:var(--surf2)"/><text x="706" y="162" fill="currentColor" font-weight="600">best parameters</text><text x="706" y="178" opacity=".75">only this crosses</text>
     <line x1="780" y1="268" x2="820" y2="268" stroke="currentColor" marker-end="url(#ar)"/>
     <rect x="825" y="200" width="165" height="108" rx="14" fill="none" stroke="currentColor"/>
-    <text x="907" y="228" text-anchor="middle" font-weight="600">results/</text><text x="907" y="247" text-anchor="middle">summary.csv, by_light.csv</text><text x="907" y="265" text-anchor="middle">figures, examples/</text><text x="907" y="290" text-anchor="middle" opacity=".75">report.py → .docx, .pptx</text>
+    <text x="907" y="228" text-anchor="middle" font-weight="600">results/</text><text x="907" y="247" text-anchor="middle">summary, cases, OCR</text><text x="907" y="265" text-anchor="middle">figures, examples/</text><text x="907" y="290" text-anchor="middle" opacity=".75">report.py → .docx, .pptx</text>
    </g>
   </svg>
-  <figcaption>The split is by file name and fixed (seed 0), so the 8,327 training plates and 2,081 test plates share no file. Tuning reads only training plates; the only thing that reaches the test side is the chosen parameter values.</figcaption>
+  <figcaption>The split is by file name and fixed (seed 0): 7,287 training, 1,040 validation and 2,081 test plates, sharing no file. Tuning reads only training plates, validation only checks the choice, and the only thing that reaches the test side is the chosen parameter values.</figcaption>
  </figure>
  <div class="two" style="margin-top:28px">
   <div>
@@ -269,6 +269,9 @@ footer a{color:var(--cream)}
    <p>For each technique with parameters θ, <code>tune()</code> tries every combination in its grid on 50 training plates and keeps the one with the highest mean SSIM against the sharp references:</p>
    <div class="eq"><span class="tex" data-tex="\theta^{*} = \arg\max_{\theta \in \Theta}\; \frac{1}{50}\sum_{i=1}^{50} \mathrm{SSIM}\big(T_{\theta}(g_i),\, f_i\big)">θ* = argmax mean SSIM</span></div>
    <p>The Wiener grid is the largest: 3 lengths × 6 angles × 4 values of K = 72 combinations, each run on 50 plates. Gamma = 1 is left out of its grid on purpose because it returns the input unchanged.</p>
+   <h3 style="margin-top:22px">Validation checks the choice</h3>
+   <p>Every setting of the grid is also scored on 50 validation plates that tuning never saw. If the training winner were overfitted it would fall down the validation ranking; here every winner is still first, and validation SSIM tracks training SSIM.</p>
+   <div class="scroll">{{val_table}}</div>
   </div>
   <div class="codebox"><p class="codehead">main.py</p>{{src:main.tune}}</div>
  </div>
@@ -395,8 +398,8 @@ footer a{color:var(--cream)}
 </div></section>
 
 <section class="band alt" id="metrics"><div class="wrap">
- <h2>Five scores compare with the sharp plate, two describe the image alone</h2>
- <p class="lead">Every result is compared with its sharp reference <i>f</i>, pixel by pixel, over an M × N image. Sharpness and noise need no reference; they say what kind of image came out.</p>
+ <h2>Five scores compare with the sharp plate, three describe the image alone</h2>
+ <p class="lead">Every result is compared with its sharp reference <i>f</i>, pixel by pixel, over an M × N image. Contrast, sharpness and noise need no reference; they say what kind of image came out.</p>
  <div class="mgrid">
   <div class="card mcard"><h3>MSE and MAE</h3><p>Average squared and absolute gray-level error. Lower is better. MSE punishes large errors more.</p>
    <div class="eq"><span class="tex" data-tex="\begin{aligned} \text{MSE} &amp;= \frac{1}{MN}\sum_{x,y}\big(\hat f - f\big)^2 \\ \text{MAE} &amp;= \frac{1}{MN}\sum_{x,y}\big|\hat f - f\big| \end{aligned}">MSE, MAE</span></div></div>
@@ -406,6 +409,8 @@ footer a{color:var(--cream)}
    <div class="eq"><span class="tex" data-tex="\begin{gathered} \text{SSIM}(x,y) = \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}{(\mu_x^2+\mu_y^2+C_1)(\sigma_x^2+\sigma_y^2+C_2)} \\ C_1=(0.01\cdot255)^2,\ C_2=(0.03\cdot255)^2 \end{gathered}">SSIM</span><span class="cap">scikit-image defaults: uniform 7 × 7 window, sample covariance (÷48), the 3-pixel border left out of the mean.</span></div></div>
   <div class="card mcard"><h3>Edge correlation</h3><p>Sobel gradient magnitude of the result against that of the sharp plate, compared with Pearson's correlation. It asks whether edges are in the right places, not how strong they are.</p>
    <div class="eq"><span class="tex" data-tex="\begin{gathered} E = \sqrt{G_x^2 + G_y^2} \\ G_x = \begin{bmatrix}-1&0&1\\-2&0&2\\-1&0&1\end{bmatrix} * f \\ \text{Edge} = \rho\big(E_{\hat f},\, E_{f}\big) \end{gathered}">Edge = corr(Sobel(result), Sobel(sharp))</span></div></div>
+  <div class="card mcard"><h3>Contrast</h3><p>Standard deviation of the gray levels: how widely the plate uses the range. Contrast methods raise it; smoothing and Wiener lower it.</p>
+   <div class="eq"><span class="tex" data-tex="\text{Contrast} = \sqrt{\frac{1}{MN}\sum_{x,y}\big(\hat f - \mu\big)^2}">std of the image</span></div></div>
   <div class="card mcard"><h3>Sharpness</h3><p>Variance of the Laplacian: a second derivative responds to edges, so a sharp image has a wide spread of responses. Contrast stretching also raises it, so it is read together with SSIM.</p>
    <div class="eq"><span class="tex" data-tex="\begin{gathered} \text{Sharpness} = \operatorname{Var}\!\big(\nabla^2 f\big) \\ \nabla^2 = \begin{bmatrix}0&1&0\\1&-4&1\\0&1&0\end{bmatrix} \end{gathered}">Var(Laplacian)</span></div></div>
   <div class="card mcard"><h3>Noise</h3><p>Immerkær's fast estimate. The mask is the difference of two Laplacians, so it cancels smooth structure and keeps mostly noise; the constant turns mean absolute response into a standard deviation.</p>
@@ -439,25 +444,50 @@ footer a{color:var(--cream)}
    <div class="scroll">{{light_table}}</div>
    <p style="font-size:15px;color:var(--mut);margin-top:10px">{{n_normal}} normal-light and {{n_low}} low-light test plates. Low-light pairs score higher across the board because dark images have small absolute errors.</p>
   </div>
+  <div>
+   <h3 style="margin-top:24px">Improved, limited or degraded, plate by plate</h3>
+   <p>A mean hides the spread, so every test plate and technique is also labelled by its SSIM change against the blurred input: <b>improved</b> above +0.01, <b>degraded</b> below −0.01, <b>limited</b> in between. Gaussian, median and unsharp masking almost never move a plate out of "limited"; histogram equalization and Retinex degrade nearly every plate.</p>
+   <div class="scroll">{{cases_table}}</div>
+   <figure style="margin-top:16px"><img class="shot" src="img/cases.png" alt="Three real test plates: the largest SSIM improvement (CLAHE), a typical limited change (Gaussian), and the largest degradation (Retinex on a dark plate), each with its blurred input and sharp reference" loading="lazy"><figcaption>Three real cases from the test set: the biggest improvement anywhere, a typical limited change, and the worst degradation.</figcaption></figure>
+  </div>
  </div>
+</div></section>
+
+<section class="band alt" id="ocr"><div class="wrap">
+ <h2>Bonus: can OCR read the enhanced plates?</h2>
+ <p class="lead">EasyOCR reads each plate as one line of letters and digits, on the blurred input, after every technique, and on the sharp reference. The true text of {{ocr_plates}} test plates was typed in from their sharp images, because LPBlur ships none. The Chinese province character is cropped away: the English model cannot read it.</p>
+ <div class="two">
+  <div>
+   <div class="eq"><span class="tex" data-tex="\text{CER} = \frac{S + D + I}{N} \qquad \text{CRR} = \frac{N - S - D}{N}">CER and CRR</span><span class="cap">S, D, I: substitutions, deletions and insertions of the edit-distance alignment; N: true characters.</span></div>
+   <div class="scroll" style="margin-top:14px">{{ocr_table}}</div>
+  </div>
+  <div>
+   <h3>Higher PSNR and SSIM did not mean better reading</h3>
+   <p>Even sharp plates are read at only {{ocr:Sharp reference:CRR %:1}} % of characters, the ceiling for this OCR; the blurred input reaches {{ocr:Blurred input:CRR %:1}} %. The best technique for OCR is <b>histogram equalization</b>, {{ocr:Hist. Equalization:CRR %:1}} %, which has almost the worst SSIM ({{ocr:Hist. Equalization:SSIM:3}}).</p>
+   <p>Across the eight techniques the rank correlation between mean SSIM and CRR is <b>{{rho_ssim}}</b> (PSNR: {{rho_psnr}}), and per plate SSIM gain and CER change barely relate ({{rho_gain}}). OCR needs strong character-to-background contrast; PSNR and SSIM reward staying close to the reference's gray levels. The two goals pull apart.</p>
+  </div>
+ </div>
+ <figure style="margin-top:20px"><img class="shot" src="img/ocr_vs_metrics.png" alt="Left: bar chart of the character recognition rate for each technique. Right: mean SSIM against CRR, where the techniques with higher SSIM do not read better" loading="lazy"><figcaption>Character recognition rate per technique, and mean SSIM against it.</figcaption></figure>
+ <figure style="margin-top:20px"><img class="shot" src="img/ocr_examples.png" alt="Four test plates after several techniques with the OCR text and CER under each: the blurred and enhanced plates are misread, the sharp references are read almost correctly" loading="lazy"><figcaption>What OCR read (quoted) and the CER on four test plates.</figcaption></figure>
 </div></section>
 
 <section class="band alt" id="answers"><div class="wrap">
  <h2>The four project questions, answered from the numbers</h2>
  <div class="answers">
-  <div class="card"><h3>Which technique most improves character visibility?</h3><span class="big">Gaussian filter</span><p>Highest SSIM, {{sum:Gaussian:SSIM:4}} against {{sum:Blurred input:SSIM:4}} for the blurred input, with median filtering a hair behind at {{sum:Median:SSIM:4}}. The gain is small: structure is mostly preserved by the blur already, and these filters only remove noise.</p></div>
-  <div class="card"><h3>Which works best under low illumination?</h3><span class="big">Median filter, by a hair</span><p>On the {{n_low}} low-light plates the median filter has the best PSNR, {{low:Median:PSNR:4}} dB, with Gaussian filtering at {{low:Gaussian:PSNR:4}} dB and the input at {{low:Blurred input:PSNR:2}} dB. For human reading, gamma ({{low:Gamma:PSNR:2}} dB) and CLAHE ({{low:CLAHE:PSNR:2}} dB) make dark characters more visible but lose points because the references are dark too; the readability table in the report is where they are judged.</p></div>
+  <div class="card"><h3>Which technique most improves character visibility?</h3><span class="big">Unsharp masking</span><p>It doubles sharpness, {{sum:Blurred input:Sharpness:1}} → {{sum:Unsharp:Sharpness:1}}, while SSIM stays at {{sum:Unsharp:SSIM:3}} (input {{sum:Blurred input:SSIM:3}}): characters get clearer edges without the plate being distorted. Histogram equalization and Retinex look more contrasty, but SSIM falls to {{sum:Hist. Equalization:SSIM:3}} and {{sum:Retinex:SSIM:3}} because every gray level moves.</p></div>
+  <div class="card"><h3>Which works best under low illumination?</h3><span class="big">Gamma correction</span><p>Among the brightening methods, gamma keeps the most structure on the {{n_low}} low-light plates: SSIM {{low:Gamma:SSIM:3}} against {{low:Blurred input:SSIM:3}} for the input, where CLAHE falls to {{low:CLAHE:SSIM:3}}, histogram equalization to {{low:Hist. Equalization:SSIM:3}} and Retinex to {{low:Retinex:SSIM:3}}. The references are dark too, so any brightening costs points; gamma lifts dark plates with the smallest loss.</p></div>
   <div class="card"><h3>Which reduces blur without too much noise?</h3><span class="big">Unsharp masking</span><p>Of the two deblurring methods, unsharp masking raises sharpness from {{sum:Blurred input:Sharpness:2}} to {{sum:Unsharp:Sharpness:2}} with noise {{sum:Unsharp:Noise:2}} and keeps the higher SSIM ({{sum:Unsharp:SSIM:4}} against Wiener's {{sum:Wiener:SSIM:4}}). Wiener reaches sharpness {{sum:Wiener:Sharpness:2}} with noise {{sum:Wiener:Noise:2}}. Histogram equalization adds the most noise of all, {{sum:Hist. Equalization:Noise:2}}.</p></div>
   <div class="card"><h3>Which preserves edges and details best?</h3><span class="big">Gaussian filter</span><p>Highest edge correlation with the sharp plate, {{sum:Gaussian:Edge:4}} against {{sum:Blurred input:Edge:4}}: its edges are in the right places with less noise between them. Sharpening makes edges <span class="mark">stronger but not more correct</span> ({{sum:Unsharp:Edge:4}} for unsharp masking).</p></div>
  </div>
- <p style="margin-top:20px;color:var(--mut)">Looking sharper is not the same as being closer to the truth. Real deblurring of LPBlur needs a PSF estimated per plate, or a learned model such as LPDGAN, the network the dataset was published with.</p>
+ <p style="margin-top:20px;color:var(--mut)">Looking sharper is not the same as being closer to the truth. Real deblurring of LPBlur needs a PSF estimated per plate, or a learned model such as LPDGAN, the network the dataset was published with. The OCR test agrees: no classical method lifts recognition anywhere near the sharp plates.</p>
 </div></section>
 
 <section class="band" id="code"><div class="wrap">
- <h2>Four files, one direction of data</h2>
+ <h2>Five files, one direction of data</h2>
  <div class="files">
   <div class="card"><h3>methods.py</h3><ul><li>the 8 techniques</li><li><code>motion_psf()</code></li><li>pure functions: uint8 in, uint8 out</li></ul></div>
-  <div class="card"><h3>main.py</h3><ul><li><code>read_gray</code>, <code>split_names</code>, <code>load_pairs</code></li><li><code>tune</code>, <code>apply_all</code>, <code>evaluate</code></li><li>writes <code>results/</code></li></ul></div>
+  <div class="card"><h3>main.py</h3><ul><li><code>read_gray</code>, <code>split_names</code>, <code>load_pairs</code></li><li><code>tune</code> (train + validation), <code>apply_all</code>, <code>evaluate</code></li><li>case labels, writes <code>results/</code></li></ul></div>
+  <div class="card"><h3>ocr.py</h3><ul><li>EasyOCR on 97 labelled plates</li><li>CER, CRR per technique</li><li>do PSNR / SSIM predict reading?</li></ul></div>
   <div class="card"><h3>report.py</h3><ul><li>reads <code>results/*.csv</code></li><li>answers the questions</li><li>writes Report.docx and Presentation.pptx</li></ul></div>
   <div class="card"><h3>gui.py</h3><ul><li>tkinter desktop lab</li><li>sliders start at tuned values</li><li>dark and light themes</li></ul></div>
  </div>
@@ -466,7 +496,8 @@ footer a{color:var(--cream)}
    <h3>Run it</h3>
    <div class="codebox"><pre class="code"><code><span class="com"># LPBlur.zip from the LPDGAN repository, unzipped to data/LPBlur/{blur,sharp}</span>
 pip install -r requirements.txt
-python main.py --data data/LPBlur     <span class="com"># tune on train, score 500 test plates</span>
+python main.py --data data/LPBlur     <span class="com"># tune on train, check on validation, score 500 test plates</span>
+python ocr.py                         <span class="com"># optional: EasyOCR before and after enhancement</span>
 python report.py                      <span class="com"># Report.docx + Presentation.pptx</span>
 python gui.py                         <span class="com"># the desktop lab</span></code></pre></div>
    <p style="margin-top:14px">The desktop GUI does what the lab at the top of this page does, with the full dataset: browse 10,408 plates, compare all techniques side by side, and save results.</p>

@@ -4,6 +4,7 @@
 import html
 import inspect
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -18,9 +19,15 @@ import methods  # noqa: E402
 R = ROOT / "results"
 summary = pd.read_csv(R / "summary.csv")
 by_light = pd.read_csv(R / "by_light.csv")
-params = dict(pd.read_csv(R / "parameters.csv").values)
+tuning = pd.read_csv(R / "parameters.csv")
+params = dict(tuning[["method", "parameters"]].values)
 degr = pd.read_csv(R / "degradation.csv")
 counts = dict(pd.read_csv(R / "counts.csv").values)
+cases = pd.read_csv(R / "cases.csv")
+ocr = pd.read_csv(R / "ocr_summary.csv")
+ocr_an = pd.read_csv(R / "ocr_analysis.csv").value.tolist()
+for name in ("cases.png", "ocr_vs_metrics.png", "ocr_examples.png"):   # figures shown on the page
+    shutil.copy(R / name, HERE / "img" / name)
 
 TOKEN = re.compile(r"(?P<com>#[^\n]*)|(?P<str>[rfb]?\"[^\"\n]*\"|[rfb]?'[^'\n]*')"
                    r"|(?P<kw>\b(?:def|return|for|in|if|else|elif|import|from|as|while|with|not|and"
@@ -119,6 +126,16 @@ def tuned_js():
     return str(out).replace("'", '"')
 
 
+def table(df, cols, digits):
+    # a plain HTML table; digits[i] decimals for column i (None = text)
+    head = "".join(f"<th>{html.escape(c)}</th>" for c in cols)
+    body = []
+    for row in df[cols].itertuples(index=False):
+        cells = [html.escape(str(v)) if d is None else f"{v:.{d}f}" for v, d in zip(row, digits)]
+        body.append("<tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>")
+    return f'<table class="num"><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table>'
+
+
 page = (HERE / "template.html").read_text(encoding="utf-8")
 base = summary[summary.method == "Blurred input"].iloc[0]
 values = {
@@ -127,6 +144,12 @@ values = {
     "degradation_bars": degradation_bars(),
     "tuned_js": tuned_js(),
     "n_low": str(counts["Low light"]), "n_normal": str(counts["Normal light"]),
+    "val_table": table(tuning, ["method", "parameters", "train SSIM", "validation SSIM", "validation rank"],
+                       [None, None, 4, 4, None]),
+    "cases_table": table(cases, list(cases.columns), [None, 1, 1, 1, 4]),
+    "ocr_table": table(ocr, ["method", "CER %", "CRR %", "plates read exactly %", "SSIM"], [None, 1, 1, 1, 3]),
+    "ocr_plates": str(int(ocr.plates.iloc[0])),
+    "rho_ssim": f"{ocr_an[0]:.2f}", "rho_psnr": f"{ocr_an[1]:.2f}", "rho_gain": f"{ocr_an[2]:.2f}",
 }
 for name in main.TECHNIQUES:
     values[f"grid:{name}"] = grid(name)
@@ -140,6 +163,9 @@ def fill(m):
     if key.startswith("sum:"):                     # sum:Method:Column:decimals
         _, method, col, d = key.split(":")
         return fmt(summary[summary.method == method].iloc[0][col], int(d))
+    if key.startswith("ocr:"):                     # ocr:Method:Column:decimals
+        _, method, col, d = key.split(":")
+        return fmt(ocr[ocr.method == method].iloc[0][col], int(d))
     if key.startswith("low:"):
         _, method, col, d = key.split(":")
         row = by_light[(by_light.light == "Low light") & (by_light.method == method)].iloc[0]

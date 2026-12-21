@@ -42,11 +42,11 @@ code{font-family:var(--mono);font-size:.84em;unicode-bidi:isolate;background:var
 .stats div{border:1px solid #3C507E;border-radius:14px;padding:8px 16px;background:rgba(22,39,90,.55)}
 .stats b{display:block;font:600 26px var(--lat);color:var(--goldb)}
 .stats span{font-size:14px;color:#C9CCD6}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
 .fcard{display:block;text-decoration:none;border:1px solid #3C507E;border-radius:16px;padding:14px 16px;background:rgba(22,39,90,.55)}
 .fcard:hover{border-color:var(--gold)}
-.fcard b{display:block;font:500 16px var(--mono);color:var(--goldb);text-align:right}
-.fcard span{display:block;font-size:15px;color:#E8E6E0;line-height:1.5;margin:4px 0}
+.fcard b{display:block;overflow-wrap:anywhere;font:500 16px var(--mono);color:var(--goldb);text-align:right}
+.fcard > span{display:block;font-size:15px;color:#E8E6E0;line-height:1.5;margin:4px 0}
 .fcard em{font-style:normal;font-size:13px;color:#A6A7AC}
 .how{margin-top:22px;font-size:15px!important}
 
@@ -93,9 +93,9 @@ footer a{color:var(--cream)}
  <span class="eyebrow">مشروع تحسين صور اللوحات الرمادية · LPBlur</span>
  <h1>شرح الكود ملفاً ملفاً، وكتلةً كتلة، وسطراً بسطر</h1>
  <p>هذه الصفحة تشرح كل سطر في كود المشروع بالعربية. كل ملف مقسّم إلى كتل منطقية (استيرادات، ثوابت، دوال، أجزاء من دالة طويلة). لكل كتلة شرح عام لفكرتها وسبب كتابتها بهذا الشكل، ثم صفوف: الكود الحقيقي من الملف على جهة، وشرح كل سطر أو مجموعة أسطر متقاربة على الجهة الأخرى.</p>
- <div class="stats"><div><b>5</b><span>ملفات</span></div><div><b>{{total_lines}}</b><span>سطر كود</span></div><div><b>{{total_notes}}</b><span>شرح سطر</span></div></div>
+ <div class="stats"><div><b>6</b><span>ملفات</span></div><div><b>{{total_lines}}</b><span>سطر كود</span></div><div><b>{{total_notes}}</b><span>شرح سطر</span></div></div>
  <div class="cards">{{cards}}</div>
- <p class="how">الترتيب المقترح للقراءة: <code dir="ltr">methods.py</code> أولاً لأنه أبسطها وفيه الرياضيات، ثم <code dir="ltr">main.py</code> الذي يستعمله، ثم <code dir="ltr">report.py</code>، ثم الواجهة <code dir="ltr">gui.py</code> وهي الأطول. الأسطر الفارغة لا تُعرض، لذلك قد تقفز أرقام الأسطر.</p>
+ <p class="how">الترتيب المقترح للقراءة: <code dir="ltr">methods.py</code> أولاً لأنه أبسطها وفيه الرياضيات، ثم <code dir="ltr">main.py</code> الذي يستعمله، ثم <code dir="ltr">ocr.py</code> (الإضافة الاختيارية)، ثم <code dir="ltr">report.py</code>، ثم الواجهة <code dir="ltr">gui.py</code> وهي الأطول. الأسطر الفارغة لا تُعرض، لذلك قد تقفز أرقام الأسطر.</p>
 </div></section>
 
 <main class="wrap">
