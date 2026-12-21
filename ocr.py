@@ -1,13 +1,3 @@
-# Bonus: OCR before and after enhancement (EasyOCR)
-# Run after main.py:  python ocr.py        (needs: pip install easyocr; models download on first run)
-#
-# Ground truth: plate_labels.csv. LPBlur has no plate text, so the text of 97 test plates was typed in
-# by reading their SHARP reference images (3 of the first 100 test plates were unreadable and left out).
-# Only the letters and digits are compared (e.g. "EL8G05" for 苏E·L8G05): the Chinese province
-# character is cropped away because the English OCR model cannot read it.
-#
-# CER = (substitutions + deletions + insertions) / characters   lower is better
-# CRR = (characters - substitutions - deletions) / characters    higher is better
 import ast
 import os
 
@@ -21,15 +11,13 @@ import pandas as pd
 import main as M
 
 OUT = M.OUT
-ALLOWED = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"   # Chinese plates never use I or O
-CROP = 0.14   # left part of the image holding the province character
-# CROP and the decoder were chosen on the SHARP references only, so they favour no technique
+ALLOWED = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"
+CROP = 0.14
 
 
 def edit_ops(pred, true):
-    # Levenshtein alignment -> (substitutions, deletions, insertions)
     n, m = len(true), len(pred)
-    d = [[(0, 0, 0, 0)] * (m + 1) for _ in range(n + 1)]   # (cost, S, D, I)
+    d = [[(0, 0, 0, 0)] * (m + 1) for _ in range(n + 1)]
     for i in range(1, n + 1):
         d[i][0] = (i, 0, i, 0)
     for j in range(1, m + 1):
@@ -88,7 +76,7 @@ def main():
             print(f"  {k} / {len(labels)} plates")
     data = pd.DataFrame(rows)
     data["CER"] = (data.S + data.D + data.I) / data.chars
-    data.loc[data.method == "Sharp reference", "PSNR"] = np.nan   # identical to itself: PSNR is infinite
+    data.loc[data.method == "Sharp reference", "PSNR"] = np.nan
     data.to_csv(f"{OUT}/ocr_all.csv", index=False, encoding="utf-8-sig")
 
     order = list(images)
@@ -107,14 +95,13 @@ def main():
                        include_groups=False).round(2).reset_index())
     by_light.to_csv(f"{OUT}/ocr_by_light.csv", index=False)
 
-    # Advanced analysis: do PSNR / SSIM gains go with OCR gains?
     techniques = data[~data.method.isin(["Blurred input", "Sharp reference"])].copy()
     base = data[data.method == "Blurred input"].set_index("image")
     techniques["SSIM gain"] = techniques.SSIM - techniques.image.map(base.SSIM)
     techniques["PSNR gain"] = techniques.PSNR - techniques.image.map(base.PSNR)
     techniques["CER change"] = techniques.CER - techniques.image.map(base.CER)
     methods = summary[~summary.method.isin(["Blurred input", "Sharp reference"])]
-    rank = lambda a, b: a.rank().corr(b.rank())   # Spearman correlation
+    rank = lambda a, b: a.rank().corr(b.rank())
     up = techniques["SSIM gain"] > 0
     better = techniques["CER change"] < 0
     worse = techniques["CER change"] > 0
@@ -131,7 +118,6 @@ def main():
     ], columns=["measure", "value"]).round(3)
     analysis.to_csv(f"{OUT}/ocr_analysis.csv", index=False)
 
-    # figure 1: CRR of every technique (bars) and mean SSIM against CRR (scatter)
     tech = summary[summary.method != "Sharp reference"]
     sharp_crr = summary.loc[summary.method == "Sharp reference", "CRR %"].iloc[0]
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.8))
@@ -145,7 +131,7 @@ def main():
     ax.scatter(tech.SSIM, tech["CRR %"], color=colours)
     order_ = tech.sort_values("CRR %")
     ys = np.linspace(order_["CRR %"].min(), order_["CRR %"].max(), len(order_))
-    for y, r in zip(ys, order_.itertuples()):   # labels in a column on the right, joined by thin lines
+    for y, r in zip(ys, order_.itertuples()):
         ax.annotate(r.method, (r.SSIM, r[order_.columns.get_loc("CRR %") + 1]), xytext=(0.75, y),
                     textcoords="data", fontsize=7, va="center",
                     arrowprops=dict(arrowstyle="-", color="0.6", lw=0.5))
@@ -157,7 +143,6 @@ def main():
     plt.savefig(f"{OUT}/ocr_vs_metrics.png", dpi=150)
     plt.close()
 
-    # figure 2: OCR output on 4 plates
     show = ["Blurred input", "Gamma", "CLAHE", "Unsharp", "Wiener", "Sharp reference"]
     names = labels.image[:4]
     fig, axes = plt.subplots(len(names), len(show), figsize=(2.3 * len(show), 1.45 * len(names)))

@@ -1,6 +1,3 @@
-# Builds docs/code-guide/index.html: an Arabic, line-by-line walkthrough of the project's code.
-# The code shown is read from the real files, the Arabic notes from notes/*.json
-# (check them first with check_notes.py). Run from anywhere:  python docs/code-guide/build.py
 import html
 import json
 import re
@@ -9,7 +6,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 
-# file -> notes files (in order) and a one-line role shown in the overview
 FILES = [
     ("methods.py", ["methods.json"], "التقنيات الثماني لتحسين الصورة"),
     ("main.py", ["main.json"], "خط التجربة: القراءة والتقسيم والضبط والتقييم والنتائج"),
@@ -36,7 +32,6 @@ def highlight(code):
 
 
 def arabic(text):
-    """Escape, turn `code` into <code>, keep paragraph breaks."""
     parts = []
     for para in str(text).strip().split("\n\n"):
         chunks = re.split(r"`([^`]*)`", html.escape(para.strip()))

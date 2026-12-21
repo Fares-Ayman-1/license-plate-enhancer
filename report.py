@@ -1,7 +1,3 @@
-# Builds the technical report (Word) and the presentation (PowerPoint) from results/
-# Run after main.py (and ocr.py for the OCR bonus sections):  python report.py
-# Every number in the documents is read from the CSV files in results/, so the text always
-# matches the last run.
 import os
 
 import matplotlib
@@ -58,7 +54,6 @@ def f3(x):
     return f"{x:.3f}"
 
 
-# ---------------------------------------------------------------- formulas as images
 def formula(name, tex):
     path = f"{R}/formulas/{name}.png"
     fig = plt.figure(figsize=(0.01, 0.01))
@@ -68,7 +63,7 @@ def formula(name, tex):
     return path
 
 
-TECH = [  # name, idea, formula (LaTeX), how it is used here, advantage, limitation
+TECH = [
     ("Histogram Equalization",
      "Maps gray levels through the cumulative histogram (CDF) so that all levels are used about equally.",
      r"s_k=(L-1)\sum_{j=0}^{k}p_r(r_j),\quad p_r(r_j)=\frac{n_j}{MN}",
@@ -128,7 +123,6 @@ SHORT = {"Hist. Equalization": "Histogram Equalization", "Retinex": "Single-scal
          "Unsharp": "Unsharp masking", "Wiener": "Wiener filter", "CLAHE": "CLAHE"}
 
 
-# ---------------------------------------------------------------- numbers -> sentences
 def low(method, col):
     return L.loc[("Low light", method), col]
 
@@ -179,7 +173,6 @@ def answers():
 
 
 def effect_table():
-    # how each technique changes contrast, noise, blur, edges and character visibility (vs the blurred input)
     def pct(m, col):
         return 100 * (S.loc[m, col] - base[col]) / base[col]
 
@@ -247,7 +240,6 @@ REFERENCES = [
     "JaidedAI. EasyOCR. https://github.com/JaidedAI/EasyOCR",
 ]
 
-# ================================================================ Word report
 doc = Document()
 style = doc.styles["Normal"]
 style.font.name, style.font.size = "Calibri", Pt(11)
@@ -285,7 +277,6 @@ def picture(path, width=6.3, caption=None):
 
 
 def math(path):
-    # formula images are rendered at 200 dpi; 0.8 of that size matches 11 pt body text
     from PIL import Image
     w = Image.open(path).width / 200 * 0.8
     doc.add_picture(path, width=Inches(min(w, 6.3)))
@@ -437,7 +428,6 @@ for i, r in enumerate(REFERENCES, 1):
     para(f"[{i}] {r}")
 doc.save("Report.docx")
 
-# ================================================================ Presentation (16:9)
 prs = Presentation()
 prs.slide_width, prs.slide_height = In(13.333), In(7.5)
 W = 13.333

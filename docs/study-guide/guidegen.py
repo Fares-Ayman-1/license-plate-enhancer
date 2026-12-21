@@ -1,5 +1,3 @@
-"""Two-page study guide for the licence-plate project: the course topics it uses and how to defend the results.
-Numbers are read from results/*.csv. Run: python guidegen.py, then the notes skill's measure/render."""
 import re
 import sys
 from pathlib import Path
@@ -7,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path.home() / '.claude/skills/notes/scripts'))
-from notes_lib import *  # noqa: E402,F403
+from notes_lib import *
 
 HERE = Path(__file__).resolve().parent
 RES = HERE.parent.parent / 'results'
@@ -72,7 +70,6 @@ METH = ['Blurred input', 'Hist. Equalization', 'CLAHE', 'Gamma', 'Retinex', 'Gau
 SHORT = ['input', 'HE', 'CLAHE', 'Gamma', 'Retinex', 'Gauss', 'Median', 'Unsharp', 'Wiener']
 
 
-# ---------------------------------------------------------------- figures
 def img(path):
     import base64
     return ('<img style="width:100%;display:block;margin:2px 0" src="data:image/png;base64,'
@@ -108,7 +105,6 @@ def montage():
             + base64.b64encode(buf.getvalue()).decode() + '">')
 
 
-
 def fig_bars(col, lo, hi, ticks, title, fmt):
     ax = Ax(16, 12, 318, 40, (-.5, 8.5), (lo, hi))
     b = ax.frame() + ax.yt(ticks) + T(170, 7, title, NAVY, 'middle', True, 5.8)
@@ -139,7 +135,6 @@ def fig_pipe():
     return svg(340, 37, b)
 
 
-# ---------------------------------------------------------------- page 1 left
 L1 = sec(1, 'Your pipeline and Task 1', 'خطوات المشروع')
 L1 += card(1, 1, 'The whole project in one line', 'المشروع في سطر',
            fig_pipe()
@@ -180,7 +175,6 @@ L1 += card(2, 6, 'Gamma correction', 'تصحيح جاما',
            + f'<p>γ &lt; 1 brightens dark areas, γ &gt; 1 darkens. Tuned: <b>{P["Gamma"]}</b>. γ = 1 was left out of the grid: it returns the input unchanged.</p>'
            + where(f'{SB} p. 7', f'{LB} p. 5–6', 'L2'))
 
-# ---------------------------------------------------------------- page 1 right
 R1 = card(2, 7, 'Gaussian and median filters', 'المرشح الجاوسي والوسيط',
           f'<p>Gaussian: weighted average (linear). Median: sorts the window (non-linear), ignores lone spikes, keeps edges. '
             f'Both tuned to <b>size 5</b>.</p>'
@@ -223,7 +217,6 @@ R1 += card(3, 12, 'Your extra metrics', 'مقاييس إضافية',
                   ['Noise', 'Immerkær estimate of σ']], head=False),
            'Sharpness and Noise use only the output; the other five need the sharp reference.')
 
-# ---------------------------------------------------------------- page 2 left
 L2 = sec(4, 'Your results', 'النتائج')
 L2 += card(4, 13, 'Scores on 500 test images', 'الدرجات',
            fig_bars('SSIM', .3, .7, [.4, .5, .6, .7], 'SSIM (dashed = blurred input; green = above it)', lambda v: f'{v:.3f}')
@@ -262,7 +255,6 @@ L2 += card(4, 18, 'The conclusion to say', 'الخلاصة',
            'that point operations and small filters cannot bring back. HE and Retinex look better but score worse.</p>',
            'Pick by question: Unsharp for visibility, Gamma for low light, Gaussian for edges.')
 
-# ---------------------------------------------------------------- page 2 right
 R2 = ''
 R2 += card(4, 18, 'Advantages and limitations', 'المزايا والعيوب',
            table([['Technique', 'Good at', 'Limitation'],

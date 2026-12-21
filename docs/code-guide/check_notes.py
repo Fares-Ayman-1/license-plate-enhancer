@@ -1,7 +1,3 @@
-# Checks one notes file for the Arabic code guide:
-#   python docs/code-guide/check_notes.py docs/code-guide/notes/gui_1.json
-# Every non-blank source line in the file's range must sit inside exactly one block
-# and be explained by at least one line note of that block.
 import json
 import sys
 from pathlib import Path

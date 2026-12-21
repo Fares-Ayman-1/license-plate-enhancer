@@ -1,8 +1,3 @@
-# Grayscale License Plate Enhancement (LPBlur)
-# Run:  python main.py --data data/LPBlur        (one folder, split 70% train / 10% validation / 20% test)
-#   or: python main.py --train path/to/train --test path/to/test  (folders already split)
-# Each folder must contain two subfolders: blur/ and sharp/ (same file names)
-# plate_info.txt (image name, plate text) next to the folders is optional, used for readability
 import argparse
 import itertools
 import os
@@ -19,15 +14,13 @@ from skimage.metrics import structural_similarity
 import methods as m
 
 OUT = "results"
-LOW_LIGHT = 80     # mean gray level below this = low light image
-MIN_IMAGES = 500   # the project asks for at least 500 images
-CASE_STEP = 0.01   # SSIM change vs the blurred input: > +0.01 improved, < -0.01 degraded, else limited
+LOW_LIGHT = 80
+MIN_IMAGES = 500
+CASE_STEP = 0.01
 
-# name: (function, values to try on the TRAINING images)
 TECHNIQUES = {
     "Hist. Equalization": (m.hist_equalization, {}),
     "CLAHE": (m.clahe, {"clip": [1.0, 2.0, 3.0], "grid": [4, 8]}),
-    # 1.0 is left out on purpose: gamma = 1 returns the same image (no enhancement)
     "Gamma": (m.gamma_correction, {"gamma": [0.5, 0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.4]}),
     "Retinex": (m.retinex, {"sigma": [15, 30, 60]}),
     "Gaussian": (m.gaussian_filter, {"size": [3, 5]}),
@@ -40,15 +33,13 @@ METRICS = ["MSE", "MAE", "PSNR", "SSIM", "Edge", "Contrast", "Sharpness", "Noise
 
 
 def read_gray(path):
-    # np.fromfile works with Chinese / Arabic file names on Windows
     color = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)
     if color is None:
         raise ValueError("Cannot read image: " + path)
-    return cv2.cvtColor(color, cv2.COLOR_BGR2GRAY)   # Y = 0.299R + 0.587G + 0.114B
+    return cv2.cvtColor(color, cv2.COLOR_BGR2GRAY)
 
 
 def read_plate_info(folder):
-    # LPBlur keeps plate_info.txt next to train/ and test/  ->  {image name: plate text}
     for path in (os.path.join(folder, "plate_info.txt"),
                  os.path.join(os.path.dirname(os.path.abspath(folder)), "plate_info.txt")):
         if os.path.exists(path):
@@ -78,8 +69,6 @@ def pair_names(folder):
 
 
 def split_names(folder, test_fraction=0.2, val_fraction=0.1):
-    # fixed split of one folder into three parts that never overlap:
-    #   train (choose parameters), validation (check the choice), test (final results only)
     names = pair_names(folder)
     random.Random(0).shuffle(names)
     n_test, n_val = int(len(names) * test_fraction), int(len(names) * val_fraction)
@@ -87,7 +76,6 @@ def split_names(folder, test_fraction=0.2, val_fraction=0.1):
 
 
 def split_train(folder, val_fraction=0.125):
-    # --train/--test given: keep a validation part aside from the training folder
     names = pair_names(folder)
     random.Random(0).shuffle(names)
     cut = int(len(names) * val_fraction)
@@ -98,32 +86,30 @@ def load_pairs(folder, count, names=None):
     blur_dir = os.path.join(folder, "blur")
     sharp_dir = os.path.join(folder, "sharp")
     names = sorted(names) if names is not None else pair_names(folder)
-    random.seed(1)   # same subset every run
+    random.seed(1)
     names = random.sample(names, min(count, len(names)))
     pairs = []
     for n in names:
         blur = read_gray(os.path.join(blur_dir, n))
         sharp = read_gray(os.path.join(sharp_dir, n))
-        if sharp.shape != blur.shape:    # metrics need the same size
+        if sharp.shape != blur.shape:
             sharp = cv2.resize(sharp, blur.shape[::-1], interpolation=cv2.INTER_AREA)
         pairs.append((n, blur, sharp))
     return pairs
 
 
 def sharpness(img):
-    # variance of the Laplacian: high = sharp edges, low = blurred
     return cv2.Laplacian(img, cv2.CV_64F).var()
 
 
 def noise_sigma(img):
-    # Immerkaer (1996) fast noise estimate: standard deviation of the noise in gray levels
     kernel = np.array([[1, -2, 1], [-2, 4, -2], [1, -2, 1]], np.float64)
     h, w = img.shape
     response = cv2.filter2D(img.astype(np.float64), -1, kernel)[1:-1, 1:-1]
     return np.sqrt(np.pi / 2) * np.abs(response).sum() / (6 * (w - 2) * (h - 2))
 
 
-def edges(x):  # Sobel gradient magnitude
+def edges(x):
     return np.hypot(cv2.Sobel(x, cv2.CV_64F, 1, 0), cv2.Sobel(x, cv2.CV_64F, 0, 1))
 
 
@@ -147,9 +133,6 @@ def mean_ssim(func, params, pairs):
 
 
 def tune(train, val):
-    # grid search: every combination is scored on the TRAINING pairs (mean SSIM), the best is kept.
-    # The VALIDATION pairs then check the choice: its score there and its rank among all
-    # combinations. A choice that is also near the top on validation is not overfitted.
     best_params, rows = {}, []
     for name, (func, grid) in TECHNIQUES.items():
         options = [dict(zip(grid.keys(), v)) for v in itertools.product(*grid.values())]
@@ -175,7 +158,6 @@ def case_of(gain):
 
 
 def case_analysis(data):
-    # every test image and technique: did SSIM go up, stay about the same, or go down?
     base = data[data.method == "Blurred input"].set_index("image")["SSIM"]
     d = data[data.method != "Blurred input"].copy()
     d["SSIM gain"] = d.SSIM - d.image.map(base)
@@ -190,7 +172,6 @@ def case_analysis(data):
 
 
 def case_figure(gains, test, params):
-    # three real cases: the biggest improvement, a typical limited change, and the worst degradation
     lookup = {n: (b, s) for n, b, s in test}
     picks = [("Significant improvement", gains.loc[gains["SSIM gain"].idxmax()]),
              ("Limited improvement", gains[gains.method == "Gaussian"].sort_values("SSIM gain").iloc[
@@ -222,7 +203,6 @@ def apply_all(img, params):
 
 
 def degradation_analysis(pairs):
-    # Task 1: how blurred / dark / low contrast the inputs are compared with the references
     rows = []
     for name, blur, sharp in pairs:
         for kind, img in (("Blurred", blur), ("Sharp", sharp)):
@@ -237,7 +217,6 @@ def degradation_analysis(pairs):
     ])[["light", "image type"] + cols].round(2)
     table.to_csv(f"{OUT}/degradation.csv", index=False)
 
-    # average intensity distribution of all images (blurred vs sharp, per light condition)
     fig, axes = plt.subplots(1, 2, figsize=(12, 3.8))
     for ax, light in zip(axes, ["Normal light", "Low light"]):
         chosen = [p for p in pairs if light_of(p[1]) == light]
@@ -258,13 +237,11 @@ def degradation_analysis(pairs):
 def save_figures(pairs, params, plates, gains):
     examples = pairs[:10]
     colors = {"improved": "tab:green", "limited": "dimgray", "degraded": "tab:red"}
-    # 1) comparison of 10 examples: blurred, all methods, sharp
     rows = []
     for name, blur, sharp in examples:
         images = apply_all(blur, params)
         images["Sharp reference"] = sharp
         rows.append(images)
-        # full-size images of each example, for the report / presentation
         folder = os.path.join(OUT, "examples", os.path.splitext(name)[0])
         os.makedirs(folder, exist_ok=True)
         for title, img in images.items():
@@ -282,7 +259,7 @@ def save_figures(pairs, params, plates, gains):
                 side.set_visible(False)
             if r == 0:
                 axes[r, c].set_title(title, fontsize=9)
-            if title == "Blurred input":   # SSIM under each image; colour = case vs the blurred input
+            if title == "Blurred input":
                 axes[r, c].set_xlabel(f"{structural_similarity(sharp, images[title], data_range=255):.3f}",
                                       fontsize=7, labelpad=1)
             elif title != "Sharp reference":
@@ -304,7 +281,6 @@ def save_figures(pairs, params, plates, gains):
     pd.DataFrame(rows).to_csv(
         f"{OUT}/examples.csv", index=False, encoding="utf-8-sig")
 
-    # 2) blurred vs sharp: images + histograms
     fig, axes = plt.subplots(3, 4, figsize=(14, 7))
     for r, (_, blur, sharp) in enumerate(pairs[:3]):
         for c, (img, title) in enumerate([(blur, "Blurred"), (sharp, "Sharp")]):

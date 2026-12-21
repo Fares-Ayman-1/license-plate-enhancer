@@ -232,11 +232,10 @@ footer a{color:var(--cream)}
     <p style="font-size:15px;color:var(--mut);margin:12px 0 0">Blur removed more than half of the edge energy (sharpness) while brightness and contrast barely moved: this dataset is mainly a <b>deblurring</b> problem, not a lighting one.</p>
    </div>
    <div class="codebox" style="margin-top:16px"><p class="codehead">main.py</p><pre class="code"><code><span class="kw">def</span> read_gray(path):
-    <span class="com"># np.fromfile works with Chinese / Arabic file names on Windows</span>
     color = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR)
     <span class="kw">if</span> color <span class="kw">is</span> <span class="kw">None</span>:
         raise ValueError(<span class="str">&quot;Cannot read image: &quot;</span> + path)
-    <span class="kw">return</span> cv2.cvtColor(color, cv2.COLOR_BGR2GRAY)   <span class="com"># Y = 0.299R + 0.587G + 0.114B</span></code></pre></div>
+    <span class="kw">return</span> cv2.cvtColor(color, cv2.COLOR_BGR2GRAY)</code></pre></div>
   </div>
  </div>
 </div></section>
@@ -282,9 +281,6 @@ footer a{color:var(--cream)}
    <div class="scroll"><table class="num"><thead><tr><th>method</th><th>parameters</th><th>train SSIM</th><th>validation SSIM</th><th>validation rank</th></tr></thead><tbody><tr><td>Hist. Equalization</td><td>none</td><td>0.3890</td><td>0.3992</td><td>1 of 1</td></tr><tr><td>CLAHE</td><td>clip=1.0, grid=8</td><td>0.6523</td><td>0.6697</td><td>1 of 6</td></tr><tr><td>Gamma</td><td>gamma=0.9</td><td>0.6841</td><td>0.6969</td><td>1 of 8</td></tr><tr><td>Retinex</td><td>sigma=60</td><td>0.3724</td><td>0.3880</td><td>1 of 3</td></tr><tr><td>Gaussian</td><td>size=5</td><td>0.6905</td><td>0.7045</td><td>1 of 2</td></tr><tr><td>Median</td><td>size=5</td><td>0.6904</td><td>0.7045</td><td>1 of 2</td></tr><tr><td>Unsharp</td><td>amount=0.5, sigma=1.0</td><td>0.6832</td><td>0.6977</td><td>1 of 6</td></tr><tr><td>Wiener</td><td>length=5, angle=0, k=0.1</td><td>0.6784</td><td>0.6928</td><td>1 of 72</td></tr></tbody></table></div>
   </div>
   <div class="codebox"><p class="codehead">main.py</p><pre class="code"><code><span class="kw">def</span> tune(train, val):
-    <span class="com"># grid search: every combination is scored on the TRAINING pairs (mean SSIM), the best is kept.</span>
-    <span class="com"># The VALIDATION pairs then check the choice: its score there and its rank among all</span>
-    <span class="com"># combinations. A choice that is also near the top on validation is not overfitted.</span>
     best_params, rows = {}, []
     <span class="kw">for</span> name, (func, grid) <span class="kw">in</span> TECHNIQUES.items():
         options = [dict(zip(grid.keys(), v)) <span class="kw">for</span> v <span class="kw">in</span> itertools.product(*grid.values())]
@@ -351,7 +347,6 @@ footer a{color:var(--cream)}
    <p class="tuned">Tuned: <code>gamma=0.9</code> from gamma ∈ {0.5, 0.6, 0.7, 0.8, 0.9, 1.1, 1.2, 1.4} (8 combinations).</p>
   </div>
   <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> gamma_correction(img, gamma=<span class="num">0.8</span>):
-    <span class="com"># s = r ^ gamma   (gamma &lt; 1 brighter, gamma &gt; 1 darker)</span>
     out = <span class="num">255</span> * (img / <span class="num">255.0</span>) ** gamma
     <span class="kw">return</span> np.round(out).astype(np.uint8)</code></pre></div>
  </article>
@@ -368,11 +363,9 @@ footer a{color:var(--cream)}
    <p class="tuned">Tuned: <code>sigma=60</code> from sigma ∈ {15, 30, 60} (3 combinations).</p>
   </div>
   <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> retinex(img, sigma=<span class="num">30</span>):
-    <span class="com"># Single-Scale Retinex: reflectance = log(I) - log(illumination)</span>
-    <span class="com"># the illumination is estimated with a large Gaussian blur</span>
     f = img.astype(np.float64) + <span class="num">1</span>
     r = np.log(f) - np.log(cv2.GaussianBlur(f, (<span class="num">0</span>, <span class="num">0</span>), sigma))
-    low, high = np.percentile(r, (<span class="num">1</span>, <span class="num">99</span>))       <span class="com"># ignore extreme pixels when stretching</span>
+    low, high = np.percentile(r, (<span class="num">1</span>, <span class="num">99</span>))
     r = np.clip((r - low) / <span class="kw">max</span>(high - low, <span class="num">1e-6</span>), <span class="num">0</span>, <span class="num">1</span>)
     <span class="kw">return</span> np.round(r * <span class="num">255</span>).astype(np.uint8)</code></pre></div>
  </article>
@@ -416,7 +409,6 @@ footer a{color:var(--cream)}
    <p class="tuned">Tuned: <code>amount=0.5, sigma=1.0</code> from amount ∈ {0.5, 1, 1.5} × sigma ∈ {1, 2} (6 combinations).</p>
   </div>
   <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> unsharp_masking(img, amount=<span class="num">1.0</span>, sigma=<span class="num">1.0</span>):
-    <span class="com"># sharp = image + amount * (image - smoothed image)</span>
     smooth = cv2.GaussianBlur(img, (<span class="num">0</span>, <span class="num">0</span>), sigma)
     <span class="kw">return</span> cv2.addWeighted(img, <span class="num">1</span> + amount, smooth, -amount, <span class="num">0</span>)</code></pre></div>
  </article>
@@ -436,7 +428,6 @@ footer a{color:var(--cream)}
   </div>
   <div>
    <div class="codebox"><p class="codehead">methods.py</p><pre class="code"><code><span class="kw">def</span> motion_psf(length, angle):
-    <span class="com"># a line that models linear motion blur</span>
     psf = np.zeros((length, length), np.float32)
     psf[length // <span class="num">2</span>, :] = <span class="num">1</span>
     center = (length // <span class="num">2</span>, length // <span class="num">2</span>)
@@ -444,13 +435,12 @@ footer a{color:var(--cream)}
     psf = cv2.warpAffine(psf, rotation, (length, length))
     <span class="kw">return</span> psf / psf.sum()</code></pre></div>
    <div class="codebox" style="margin-top:12px"><pre class="code"><code><span class="kw">def</span> wiener_filter(img, length=<span class="num">9</span>, angle=<span class="num">0</span>, k=<span class="num">0.02</span>):
-    <span class="com"># F = conj(H) * G / (|H|^2 + K)</span>
     pad = length
     g = cv2.copyMakeBorder(img, pad, pad, pad, pad, cv2.BORDER_REFLECT) / <span class="num">255.0</span>
     psf = motion_psf(length, angle)
     h = np.zeros(g.shape)
     h[:psf.shape[<span class="num">0</span>], :psf.shape[<span class="num">1</span>]] = psf
-    h = np.roll(h, (-(length // <span class="num">2</span>), -(length // <span class="num">2</span>)), axis=(<span class="num">0</span>, <span class="num">1</span>))  <span class="com"># center the PSF</span>
+    h = np.roll(h, (-(length // <span class="num">2</span>), -(length // <span class="num">2</span>)), axis=(<span class="num">0</span>, <span class="num">1</span>))
     H = np.fft.fft2(h)
     G = np.fft.fft2(g)
     f = np.real(np.fft.ifft2(np.conj(H) * G / (np.abs(H) ** <span class="num">2</span> + k)))
@@ -492,15 +482,13 @@ footer a{color:var(--cream)}
             <span class="str">&quot;Contrast&quot;</span>: img.std(), <span class="str">&quot;Sharpness&quot;</span>: sharpness(img), <span class="str">&quot;Noise&quot;</span>: noise_sigma(img)}</code></pre></div>
   <div>
    <div class="codebox"><p class="codehead">main.py</p><pre class="code"><code><span class="kw">def</span> noise_sigma(img):
-    <span class="com"># Immerkaer (1996) fast noise estimate: standard deviation of the noise in gray levels</span>
     kernel = np.array([[<span class="num">1</span>, -<span class="num">2</span>, <span class="num">1</span>], [-<span class="num">2</span>, <span class="num">4</span>, -<span class="num">2</span>], [<span class="num">1</span>, -<span class="num">2</span>, <span class="num">1</span>]], np.float64)
     h, w = img.shape
     response = cv2.filter2D(img.astype(np.float64), -<span class="num">1</span>, kernel)[<span class="num">1</span>:-<span class="num">1</span>, <span class="num">1</span>:-<span class="num">1</span>]
     <span class="kw">return</span> np.sqrt(np.pi / <span class="num">2</span>) * np.abs(response).sum() / (<span class="num">6</span> * (w - <span class="num">2</span>) * (h - <span class="num">2</span>))</code></pre></div>
    <div class="codebox" style="margin-top:12px"><pre class="code"><code><span class="kw">def</span> sharpness(img):
-    <span class="com"># variance of the Laplacian: high = sharp edges, low = blurred</span>
     <span class="kw">return</span> cv2.Laplacian(img, cv2.CV_64F).var()</code></pre></div>
-   <div class="codebox" style="margin-top:12px"><pre class="code"><code><span class="kw">def</span> edges(x):  <span class="com"># Sobel gradient magnitude</span>
+   <div class="codebox" style="margin-top:12px"><pre class="code"><code><span class="kw">def</span> edges(x):
     <span class="kw">return</span> np.hypot(cv2.Sobel(x, cv2.CV_64F, <span class="num">1</span>, <span class="num">0</span>), cv2.Sobel(x, cv2.CV_64F, <span class="num">0</span>, <span class="num">1</span>))</code></pre></div>
   </div>
  </div>

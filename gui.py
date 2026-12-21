@@ -1,13 +1,3 @@
-# License Plate Enhancer - GUI in the Quantro AI style (navy / cream / gold), dark and light themes.
-# Run:  python gui.py                  (opens the first plate of data/LPBlur/blur)
-#       python gui.py path/to/plate.jpg (opens that plate)
-#       python gui.py --light           (start in the light theme)
-# Uses tkinter (and Pillow, already installed with matplotlib, for the theme animation).
-# Brand fonts (Sora, Hanken Grotesk, JetBrains Mono): put their .ttf files in fonts/ and they are
-# used automatically (without installing them); otherwise Segoe UI and Consolas are used.
-#
-# Shortcuts:  Ctrl+O open   Left/Right previous/next image in the folder
-#             Up/Down change technique   Ctrl+K compare all   Ctrl+S save result   Ctrl+T theme
 import base64
 import csv
 import sys
@@ -30,9 +20,7 @@ LOGO = HERE / "assets" / "quantro-logo-cream.png"
 FONT_DIR = HERE / "fonts"
 
 
-# ---------------- Quantro AI colors ----------------
 def mix(fg, bg, alpha):
-    # color of fg drawn with this opacity on bg (tkinter has no transparency)
     f = [int(fg[i:i + 2], 16) for i in (1, 3, 5)]
     b = [int(bg[i:i + 2], 16) for i in (1, 3, 5)]
     return "#" + "".join(f"{round(alpha * x + (1 - alpha) * y):02X}" for x, y in zip(f, b))
@@ -40,9 +28,8 @@ def mix(fg, bg, alpha):
 
 NAVY, CREAM, WHITE = "#0C1733", "#F5F1EA", "#FFFFFF"
 GOLD, GOLD_BRIGHT, GOLD_DEEP = "#D3AE6C", "#E3C58A", "#B8914F"
-GOOD, BAD = "#62D6A2", "#FFB4A8"            # brand success / error
+GOOD, BAD = "#62D6A2", "#FFB4A8"
 
-# Dark: navy grounds, cream text, gold text allowed (gold on navy 8.5:1).
 DARK = {
     "bg": "#091631", "panel": NAVY, "card": "#16275A", "hover": "#112251", "selected": "#16275A",
     "border": "#3C507E", "well": "#060D1E",
@@ -55,7 +42,6 @@ DARK = {
     "same_bg": "#112251", "value_good": GOOD, "value_bad": BAD,
     "table_head_bg": "#112251", "table_head_fg": GOLD,
 }
-# Light: cream page, white cards, navy text. Gold is only a fill here (gold text on cream is 1.9:1).
 LIGHT = {
     "bg": CREAM, "panel": WHITE, "card": WHITE, "hover": "#FBF8F2", "selected": mix(GOLD, WHITE, 0.18),
     "border": "#E5DFD0", "well": CREAM,
@@ -68,17 +54,15 @@ LIGHT = {
     "same_bg": CREAM, "value_good": NAVY, "value_bad": NAVY,
     "table_head_bg": CREAM, "table_head_fg": NAVY,
 }
-T = dict(DARK)          # the colors in use now
-D = DARK                # the header and the status bar stay navy in both themes (as on quantro--ai.com)
+T = dict(DARK)
+D = DARK
 THEME = "dark"
-REVEAL_MS = 520         # brand theme switch: a circular reveal from the button
-KEY = "#FF00FE"         # see-through color of the animation window
+REVEAL_MS = 520
+KEY = "#FF00FE"
 
-HEAD, BODY, MONO = "Segoe UI Semibold", "Segoe UI", "Consolas"   # replaced by brand fonts if found
-# the "strong" cut of each font: Sora 600 headings, Hanken 600 buttons, JetBrains Mono 500 labels
+HEAD, BODY, MONO = "Segoe UI Semibold", "Segoe UI", "Consolas"
 STRONG = {"head": ("Segoe UI Semibold", "bold"), "body": ("Segoe UI", "bold"), "mono": ("Consolas", "bold")}
 
-# name: (function, description, [(parameter, from, to, step, default), ...])
 TECHNIQUES = {
     "Hist. Equalization": (m.hist_equalization,
                            "Spreads the gray levels over 0-255 to raise the global contrast. "
@@ -107,11 +91,10 @@ GROUPS = [("CONTRAST & LIGHT", ["Hist. Equalization", "CLAHE", "Gamma", "Retinex
           ("NOISE FILTERS", ["Gaussian", "Median"]),
           ("DEBLURRING", ["Unsharp", "Wiener"])]
 INTEGER = {"size", "grid", "length", "angle"}
-# name, number format, higher is better, unit
 METRICS = [("MSE", "{:.1f}", False, ""), ("MAE", "{:.2f}", False, ""),
            ("PSNR", "{:.2f}", True, " dB"), ("SSIM", "{:.4f}", True, ""), ("Edge", "{:.4f}", True, "")]
-TUNED = False      # True when the slider defaults come from results/parameters.csv
-SC = 1.0           # screen scale (1.0 at 96 dpi), set when the window opens
+TUNED = False
+SC = 1.0
 
 
 def px(n):
@@ -125,9 +108,7 @@ def set_theme(name):
     T.update(LIGHT if name == "light" else DARK)
 
 
-# ---------------- helpers without any window ----------------
 def load_tuned_defaults(path=HERE / "results" / "parameters.csv"):
-    # use the parameters chosen by main.py (on training images) as slider defaults
     global TUNED
     if not path.exists():
         return
@@ -143,11 +124,10 @@ def load_tuned_defaults(path=HERE / "results" / "parameters.csv"):
 
 
 def load_font_files():
-    # Windows: make the .ttf/.otf files in fonts/ usable by this program only (nothing is installed)
     if sys.platform == "win32" and FONT_DIR.is_dir():
         import ctypes
         for path in list(FONT_DIR.glob("*.ttf")) + list(FONT_DIR.glob("*.otf")):
-            ctypes.windll.gdi32.AddFontResourceExW(str(path), 0x10, 0)   # 0x10 = FR_PRIVATE
+            ctypes.windll.gdi32.AddFontResourceExW(str(path), 0x10, 0)
 
 
 def choose_fonts(root):
@@ -168,11 +148,10 @@ def strong(kind, size):
 
 
 def ease(t, x1=0.16, y1=1.0, x2=0.3, y2=1.0):
-    # cubic-bezier(.16, 1, .3, 1): the brand's smooth ease-out (fast start, long soft landing)
     def bezier(s, a, b):
         return 3 * (1 - s) ** 2 * s * a + 3 * (1 - s) * s * s * b + s ** 3
     low, high = 0.0, 1.0
-    for _ in range(30):                 # find s with x(s) = t
+    for _ in range(30):
         s = (low + high) / 2
         if bezier(s, x1, x2) < t:
             low = s
@@ -197,8 +176,6 @@ def show_value(value, step):
 
 
 def start_image(argv):
-    # the plate to show when the window opens: the one given on the command line,
-    # otherwise the first plate of the dataset (None if neither exists)
     files = [a for a in argv[1:] if not a.startswith("--")]
     if files and Path(files[0]).is_file():
         return Path(files[0])
@@ -208,7 +185,6 @@ def start_image(argv):
 
 
 def find_sharp(blur_path):
-    # .../blur/name.png  ->  .../sharp/name.png
     path = Path(blur_path)
     if path.parent.name.lower() == "blur":
         candidate = path.parent.parent / "sharp" / path.name
@@ -219,7 +195,7 @@ def find_sharp(blur_path):
 
 def histogram(img):
     hist = np.bincount(img.ravel(), minlength=256).astype(float)
-    hist = np.convolve(hist, np.ones(5) / 5, mode="same")     # light smoothing for drawing
+    hist = np.convolve(hist, np.ones(5) / 5, mode="same")
     return hist / hist.sum()
 
 
@@ -235,7 +211,6 @@ def to_photo(img, max_w, max_h):
 
 
 def logo_photo(height):
-    # the official QAi monogram (cream version for navy grounds), never recolored or stretched
     if not LOGO.exists():
         return None
     img = cv2.imdecode(np.fromfile(str(LOGO), np.uint8), cv2.IMREAD_UNCHANGED)
@@ -243,7 +218,6 @@ def logo_photo(height):
     return png_photo(cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA))
 
 
-# ---------------- drawing helpers ----------------
 def pill(canvas, x0, y0, x1, y1, fill="", outline="", width=1, tags=()):
     r = (y1 - y0) / 2
     if fill:
@@ -260,7 +234,6 @@ def pill(canvas, x0, y0, x1, y1, fill="", outline="", width=1, tags=()):
 
 
 def spark(canvas, cx, cy, r, color=GOLD, tags=()):
-    # the Quantro 4-point gold spark
     k = r * 0.22
     canvas.create_polygon(cx, cy - r, cx + k, cy - k, cx + r, cy, cx + k, cy + k,
                           cx, cy + r, cx - k, cy + k, cx - r, cy, cx - k, cy - k,
@@ -268,7 +241,6 @@ def spark(canvas, cx, cy, r, color=GOLD, tags=()):
 
 
 def canvas_chip(canvas, x, y, text, fg, bg, anchor="nw", tags=()):
-    # small pill label drawn on a canvas
     font = tkfont.Font(font=strong("mono", 8))
     w, h = font.measure(text) + px(20), px(22)
     x0 = x if anchor == "nw" else x - w
@@ -277,7 +249,6 @@ def canvas_chip(canvas, x, y, text, fg, bg, anchor="nw", tags=()):
 
 
 def eyebrow(parent, text, bg):
-    # mono uppercase label in a gold-hairline pill with a gold dot
     font = tkfont.Font(font=strong("mono", 8))
     w, h = font.measure(text) + px(36), px(24)
     canvas = tk.Canvas(parent, width=w, height=h, bg=bg, highlightthickness=0)
@@ -289,8 +260,6 @@ def eyebrow(parent, text, bg):
 
 
 class PillButton(tk.Canvas):
-    # header button (the header is navy in both themes):
-    # gold with a navy label for the main action, otherwise a navy pill with a hairline border
     def __init__(self, parent, text, command, primary=False):
         self.font = tkfont.Font(font=strong("body", 10))
         h = px(38)
@@ -317,13 +286,12 @@ class PillButton(tk.Canvas):
 
 
 class ThemeButton(PillButton):
-    # round button with a sun (go to light) or a moon (go to dark)
     def __init__(self, parent, command):
         super().__init__(parent, "", command)
 
     def icon(self, cx, cy, hover):
         color = GOLD_BRIGHT if hover else CREAM
-        if THEME == "dark":                               # sun
+        if THEME == "dark":
             r = px(4.5)
             self.create_oval(cx - r, cy - r, cx + r, cy + r, fill=color, outline="")
             for i in range(8):
@@ -331,7 +299,7 @@ class ThemeButton(PillButton):
                 self.create_line(cx + np.cos(a) * px(7.5), cy + np.sin(a) * px(7.5),
                                  cx + np.cos(a) * px(10), cy + np.sin(a) * px(10),
                                  fill=color, width=px(1.8), capstyle="round")
-        else:                                             # crescent moon
+        else:
             r = px(8)
             self.create_oval(cx - r, cy - r, cx + r, cy + r, fill=color, outline="")
             back = D["hover"] if hover else D["panel"]
@@ -340,7 +308,6 @@ class ThemeButton(PillButton):
 
 
 class Slider(tk.Canvas):
-    # flat slider: drag, click or use the mouse wheel
     def __init__(self, parent, low, high, step, value, command):
         super().__init__(parent, height=px(22), bg=T["panel"], highlightthickness=0, cursor="hand2")
         self.low, self.high, self.step, self.command = low, high, step, command
@@ -378,7 +345,6 @@ class Slider(tk.Canvas):
         self.create_oval(x - r, y - r, x + r, y + r, fill=T["thumb"], outline=GOLD, width=px(2))
 
 
-# ---------------- the window ----------------
 class App:
     def __init__(self, root):
         global SC
@@ -395,7 +361,7 @@ class App:
         self.animating = False
 
         screen_w, screen_h = root.winfo_screenwidth(), root.winfo_screenheight()
-        usable_h = screen_h - px(48) - px(40)      # taskbar and title bar
+        usable_h = screen_h - px(48) - px(40)
         w, h = min(px(1480), screen_w - px(40)), min(px(860), usable_h)
         root.title("License Plate Enhancer  ·  Quantro AI")
         root.geometry(f"{w}x{h}+{(screen_w - w) // 2}+{max((usable_h - h) // 2, 0)}")
@@ -407,9 +373,7 @@ class App:
         self.bind_keys()
         self.build()
 
-    # ----- layout -----
     def build(self, values=None):
-        # (re)creates every widget in the current theme; the loaded plate and settings are kept
         for widget in self.root.winfo_children():
             if not isinstance(widget, tk.Toplevel):
                 widget.destroy()
@@ -435,13 +399,13 @@ class App:
                         relief="flat", font=strong("mono", 9), borderwidth=0)
         style.map("Q.Treeview", background=[("selected", T["hover"])], foreground=[("selected", T["text"])])
         style.map("Q.Treeview.Heading", background=[("active", T["table_head_bg"])])
-        style.layout("Q.Treeview", [("Q.Treeview.treearea", {"sticky": "nswe"})])   # no border
+        style.layout("Q.Treeview", [("Q.Treeview.treearea", {"sticky": "nswe"})])
 
     def build_header(self):
         bg = D["panel"]
         header = tk.Frame(self.root, bg=bg)
         header.pack(fill="x")
-        tk.Frame(self.root, bg=D["border"], height=1).pack(fill="x")      # hairline under the header
+        tk.Frame(self.root, bg=D["border"], height=1).pack(fill="x")
         logo = logo_photo(px(50))
         if logo:
             self.photos["logo"] = logo
@@ -480,7 +444,6 @@ class App:
         self.status = tk.Label(bar, text="Open a blurred plate image to start", bg=bg, fg=D["soft"],
                                anchor="w", padx=px(16), pady=px(6), font=(BODY, 9))
         self.status.pack(side="left", fill="x", expand=True)
-        # live-text lock-up: gold spark + "Quantro" + gold "AI"
         lock = tk.Frame(bar, bg=bg)
         lock.pack(side="right", padx=(px(6), px(16)))
         mark = tk.Canvas(lock, width=px(14), height=px(14), bg=bg, highlightthickness=0)
@@ -544,7 +507,6 @@ class App:
         main.columnconfigure(1, weight=2, uniform="col")
         main.rowconfigure(0, weight=1)
 
-        # before / after split view
         split, head = self.card(main, "Before  /  After")
         split.grid(row=0, column=0, sticky="nsew", padx=(0, px(12)))
         tk.Label(head, text="drag the divider to compare", bg=card_bg, fg=T["soft"],
@@ -620,15 +582,11 @@ class App:
         self.root.bind("<Up>", lambda e: self.select(order[(order.index(self.method) - 1) % len(order)]))
         self.root.bind("<Down>", lambda e: self.select(order[(order.index(self.method) + 1) % len(order)]))
 
-    # ----- light / dark theme -----
     def toggle_theme(self):
         if not self.animating:
-            self.root.after(1, self.switch_theme)   # not inside the button's own click handler
+            self.root.after(1, self.switch_theme)
 
     def switch_theme(self):
-        # Circular reveal: a borderless window shows a screenshot of the old theme on top, the
-        # window underneath is rebuilt in the new theme, then a growing circle of the see-through
-        # color opens from the theme button until the new theme fills the window.
         self.animating = True
         root = self.root
         button = self.theme_button
@@ -639,7 +597,7 @@ class App:
         compare_open = self.compare_window is not None and self.compare_window.winfo_exists()
         set_theme("light" if THEME == "dark" else "dark")
         self.build(values)
-        if self.job:                                  # draw the plate now, not 40 ms later
+        if self.job:
             root.after_cancel(self.job)
         self.update()
         root.update()
@@ -676,7 +634,7 @@ class App:
             window.overrideredirect(True)
             window.geometry(f"{w}x{h}+{x}+{y}")
             window.attributes("-topmost", True)
-            window.attributes("-transparentcolor", KEY)       # Windows: this color is see-through
+            window.attributes("-transparentcolor", KEY)
             canvas = tk.Canvas(window, width=w, height=h, highlightthickness=0, bd=0)
             canvas.place(x=0, y=0)
             window.photo = ImageTk.PhotoImage(shot)
@@ -684,10 +642,9 @@ class App:
             hole = canvas.create_oval(0, 0, 0, 0, fill=KEY, outline=KEY)
             window.update()
             return window, canvas, hole
-        except Exception:          # no Pillow, not Windows, window off screen: switch without animation
+        except Exception:
             return None
 
-    # ----- technique and parameters -----
     def paint_item(self, name, hover=False):
         row, bar, label = self.items[name]
         chosen = name == self.method
@@ -699,7 +656,6 @@ class App:
                      font=strong("body", 10) if chosen else (BODY, 10))
 
     def select(self, name, values=None):
-        # values: slider positions to keep (after a theme switch); otherwise the tuned defaults
         self.method = name
         for key in self.items:
             self.paint_item(key)
@@ -742,7 +698,6 @@ class App:
             self.root.after_cancel(self.job)
         self.job = self.root.after(40, self.update)
 
-    # ----- images -----
     def ask_image(self):
         return filedialog.askopenfilename(filetypes=[("Images", "*.jpg *.jpeg *.png *.bmp")])
 
@@ -760,8 +715,7 @@ class App:
         self.blur, self.blur_path = img, path
         self.folder = sorted(p for p in path.parent.iterdir() if p.suffix.lower() in IMAGE_TYPES)
         self.index = self.folder.index(path) if path in self.folder else -1
-        auto = find_sharp(path)          # looks for ../sharp/<same name>
-        # never keep the sharp image of a previous plate: the scores would be wrong
+        auto = find_sharp(path)
         self.sharp = self.read(auto) if auto else None
         if self.sharp is not None and self.sharp.shape != self.blur.shape:
             self.sharp = cv2.resize(self.sharp, self.blur.shape[::-1])
@@ -813,7 +767,6 @@ class App:
         self.status.config(text=f"{self.blur_path.name}   ·   {self.method}   ·   "
                                 f"{self.blur.shape[1]} x {self.blur.shape[0]} px")
 
-    # ----- drawing -----
     def empty(self, canvas, title, hint):
         w, h = canvas.winfo_width(), canvas.winfo_height()
         spark(canvas, w / 2, h / 2 - px(34), px(10))
@@ -929,7 +882,6 @@ class App:
                           bg=bg, fg=fg)
             base.config(text=f"blurred {fmt.format(before[name])}")
 
-    # ----- buttons -----
     def compare_all(self):
         if self.blur is None or self.sharp is None:
             messagebox.showinfo("Compare all", "Open both a blurred image and its sharp image first.")
@@ -1029,7 +981,7 @@ class App:
 
 if __name__ == "__main__":
     if sys.platform == "win32":
-        try:   # sharp text on high-DPI screens
+        try:
             import ctypes
             ctypes.windll.shcore.SetProcessDpiAwareness(1)
         except Exception:
@@ -1042,5 +994,5 @@ if __name__ == "__main__":
     app = App(window)
     first = start_image(sys.argv)
     if first:
-        window.after(100, lambda: app.load_blur(first))   # after the window has its size
+        window.after(100, lambda: app.load_blur(first))
     window.mainloop()

@@ -1,6 +1,3 @@
-# Builds docs/explainer/index.html from template.html: the Python code shown on the page is read
-# from methods.py / main.py and the numbers from results/*.csv, so the page never drifts from them.
-# Run from the project folder:  python docs/explainer/build.py
 import html
 import inspect
 import re
@@ -13,8 +10,8 @@ import pandas as pd
 HERE = Path(__file__).parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(ROOT))
-import main  # noqa: E402
-import methods  # noqa: E402
+import main
+import methods
 
 R = ROOT / "results"
 summary = pd.read_csv(R / "summary.csv")
@@ -26,7 +23,7 @@ counts = dict(pd.read_csv(R / "counts.csv").values)
 cases = pd.read_csv(R / "cases.csv")
 ocr = pd.read_csv(R / "ocr_summary.csv")
 ocr_an = pd.read_csv(R / "ocr_analysis.csv").value.tolist()
-for name in ("cases.png", "ocr_vs_metrics.png", "ocr_examples.png"):   # figures shown on the page
+for name in ("cases.png", "ocr_vs_metrics.png", "ocr_examples.png"):
     shutil.copy(R / name, HERE / "img" / name)
 
 TOKEN = re.compile(r"(?P<com>#[^\n]*)|(?P<str>[rfb]?\"[^\"\n]*\"|[rfb]?'[^'\n]*')"
@@ -127,7 +124,6 @@ def tuned_js():
 
 
 def table(df, cols, digits):
-    # a plain HTML table; digits[i] decimals for column i (None = text)
     head = "".join(f"<th>{html.escape(c)}</th>" for c in cols)
     body = []
     for row in df[cols].itertuples(index=False):
@@ -160,10 +156,10 @@ def fill(m):
     key = m.group(1)
     if key.startswith("src:"):
         return src(key[4:])
-    if key.startswith("sum:"):                     # sum:Method:Column:decimals
+    if key.startswith("sum:"):
         _, method, col, d = key.split(":")
         return fmt(summary[summary.method == method].iloc[0][col], int(d))
-    if key.startswith("ocr:"):                     # ocr:Method:Column:decimals
+    if key.startswith("ocr:"):
         _, method, col, d = key.split(":")
         return fmt(ocr[ocr.method == method].iloc[0][col], int(d))
     if key.startswith("low:"):
