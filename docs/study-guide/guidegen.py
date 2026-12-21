@@ -250,8 +250,8 @@ L2 += card(4, 16, 'Q3 · Less blur, little noise', 'تقليل التمويه',
                  *[[x, s(x, 'Sharpness', 1), s(x, 'Noise', 2), s(x, 'PSNR', 2)] for x in ('Blurred input', 'Unsharp', 'Wiener', 'CLAHE')]])
           + ex('<b>Unsharp masking</b>: the most sharpening for its noise, PSNR unchanged. Wiener second: a real deblur, but the PSF is a guess.'))
 L2 += card(4, 17, 'Q4 · Edges and details', 'الحواف والتفاصيل',
-           ex(f'<b>Gaussian and median</b>: best edge correlation ({s("Gaussian", "Edge")}, {s("Median", "Edge")}; input '
-              f'{s("Blurred input", "Edge")}) and best SSIM. Median keeps edges by design; removing noise makes edge maps line up.'),
+           ex(f'<b>Gaussian</b>: the only edge correlation above the input ({s("Gaussian", "Edge")} vs {s("Blurred input", "Edge")}) '
+              f'and best SSIM. Median is next ({s("Median", "Edge")}), keeps edges by design but does not beat the input.'),
            )
 L2 += card(4, 17, 'What it looks like', 'كيف تبدو النتائج',
            montage(),
@@ -260,7 +260,7 @@ L2 += card(4, 17, 'What it looks like', 'كيف تبدو النتائج',
 L2 += card(4, 18, 'The conclusion to say', 'الخلاصة',
            '<p>No classical method truly restores the sharp plate: the best SSIM gain is <b>+0.003</b>. Motion blur removes information '
            'that point operations and small filters cannot bring back. HE and Retinex look better but score worse.</p>',
-           'Pick by question: Unsharp for visibility, Gamma for low light, Gaussian/median for edges.')
+           'Pick by question: Unsharp for visibility, Gamma for low light, Gaussian for edges.')
 
 # ---------------------------------------------------------------- page 2 right
 R2 = ''

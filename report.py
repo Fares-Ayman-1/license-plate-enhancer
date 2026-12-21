@@ -164,10 +164,10 @@ def answers():
          f"{S.loc['Wiener', 'Sharpness']:.1f} but loses PSNR ({f2(S.loc['Wiener', 'PSNR'])} dB) because one fixed "
          f"motion PSF (length 5, angle 0) does not match the varied real blur of LPBlur."),
         ("Which technique preserves character edges and fine details?",
-         f"The Gaussian and median filters: highest edge correlation ({f3(S.loc['Gaussian', 'Edge'])} and "
-         f"{f3(S.loc['Median', 'Edge'])}; input {f3(base.Edge)}) and highest SSIM ({f3(S.loc['Gaussian', 'SSIM'])}). "
-         f"Removing noise makes the remaining edges line up better with the reference; the median filter keeps edges "
-         f"by design. They do not make the plate sharper."),
+         f"The Gaussian filter: the only technique whose edge correlation ({f3(S.loc['Gaussian', 'Edge'])}) is above the "
+         f"blurred input's ({f3(base.Edge)}), with the highest SSIM ({f3(S.loc['Gaussian', 'SSIM'])}). The median filter "
+         f"is next ({f3(S.loc['Median', 'Edge'])}, just below the input): it keeps edges by design but does not move them "
+         f"closer to the reference. Removing noise helps edges line up; neither filter makes the plate sharper."),
     ]
     if HAS_OCR:
         a.append(("Which technique helps OCR most (bonus)?",
@@ -216,7 +216,7 @@ CONCLUSION = [
     f"blurred input, and only by about {S.loc[best_ssim, 'SSIM'] - base.SSIM:.3f} SSIM: classical filters cannot "
     f"undo strong motion blur because the information is averaged away.",
     "Best per question: Unsharp masking for character visibility and for blur reduction with little noise, "
-    "gamma correction for low light, Gaussian/median filtering for edge preservation.",
+    "gamma correction for low light, the Gaussian filter for edge preservation.",
     "Histogram equalization and Retinex look the most contrasty but have the worst PSNR and SSIM; "
     "looking sharper is not the same as being closer to the sharp plate.",
 ]

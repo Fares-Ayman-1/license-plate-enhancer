@@ -200,7 +200,7 @@ table.small { font-size: 6.4pt; } table.small td, table.small th { padding: 1px 
   </div>
   <div class="card s4">
     <div class="t"><b><span class="num">18</span>Q4 · Edges and details</b><span class="ar">الحواف والتفاصيل</span></div>
-    <div class="body"><div class="ex"><b>Gaussian and median</b>: best edge correlation (0.393, 0.387; input 0.388) and best SSIM. Median keeps edges by design; removing noise makes edge maps line up.</div>
+    <div class="body"><div class="ex"><b>Gaussian</b>: the only edge correlation above the input (0.393 vs 0.388) and best SSIM. Median is next (0.387), keeps edges by design but does not beat the input.</div>
     </div>
   </div>
   <div class="card s4">
@@ -213,7 +213,7 @@ table.small { font-size: 6.4pt; } table.small td, table.small th { padding: 1px 
     <div class="t"><b><span class="num">20</span>The conclusion to say</b><span class="ar">الخلاصة</span></div>
     <div class="body"><p>No classical method truly restores the sharp plate: the best SSIM gain is <b>+0.003</b>. Motion blur removes information that point operations and small filters cannot bring back. HE and Retinex look better but score worse.</p>
     </div>
-    <div class="rem">Pick by question: Unsharp for visibility, Gamma for low light, Gaussian/median for edges.</div>
+    <div class="rem">Pick by question: Unsharp for visibility, Gamma for low light, Gaussian for edges.</div>
   </div>
 </div>
 <div class="col">
