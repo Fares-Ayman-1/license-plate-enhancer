@@ -80,6 +80,10 @@ python gui.py
 
 ## الواجهة كبرنامج exe (من غير بايثون)
 
+**نزّله جاهز:** [LicensePlateEnhancer.exe](https://github.com/Fares-Ayman-1/license-plate-enhancer/releases/download/v1.0/LicensePlateEnhancer.exe) من [صفحة الـ Release](https://github.com/Fares-Ayman-1/license-plate-enhancer/releases/tag/v1.0) وافتحه بدبل كليك. لو ويندوز طلّع تحذير SmartScreen (لأن الملف مش موقّع): More info ← Run anyway.
+
+أو ابنيه بنفسك:
+
 ```
 pip install pyinstaller
 python build_exe.py
@@ -88,7 +92,7 @@ python build_exe.py
 هيطلع `dist/LicensePlateEnhancer.exe` (حوالي 127 MB، ملف واحد). افتحه بدبل كليك على أي ويندوز من غير بايثون ولا مكتبات.
 جوّاه اللوجو والخطوط والـ parameters اللي اتختارت و 11 لوحة نموذجية، فبيفتح على لوحة على طول.
 لو حطيت فولدر `data/LPBlur` جنب الـ exe هيفتح منه بدل العينات. أول فتحة بتاخد كام ثانية لأنه بيفك نفسه في فولدر مؤقت.
-الـ exe مش في الريبو (أكبر من حد GitHub للملف الواحد 100 MB)، فابنيه بالأمر اللي فوق.
+الـ exe مش جوّه الريبو نفسه (أكبر من حد GitHub للملف الواحد 100 MB)، عشان كده موجود في الـ Release.
 
 ## صور من الواجهة
 
